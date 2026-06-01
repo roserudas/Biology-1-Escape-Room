@@ -1,0 +1,2724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🔬 Science Lab Escape Room</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap');
+
+  :root {
+    --neon-green: #00ff88;
+    --neon-blue: #00cfff;
+    --neon-purple: #bf5fff;
+    --neon-orange: #ff9500;
+    --neon-red: #ff3860;
+    --neon-yellow: #ffe600;
+    --dark-bg: #050a10;
+    --panel-bg: #0a1628;
+    --panel-border: #1a3050;
+    --glass: rgba(0,207,255,0.07);
+    --text: #c8e8ff;
+    --dim: #5577aa;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--dark-bg);
+    font-family: 'Exo 2', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ========== SCREENS ========== */
+  .screen { display:none; width:100%; min-height:100vh; }
+  .screen.active { display:flex; flex-direction:column; }
+
+  /* ========== TITLE SCREEN ========== */
+  #title-screen {
+    background: radial-gradient(ellipse at center, #0a1a2e 0%, #050a10 70%);
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .lab-bg {
+    position: absolute; inset:0;
+    background: 
+      repeating-linear-gradient(0deg, transparent, transparent 49px, rgba(0,207,255,0.03) 50px),
+      repeating-linear-gradient(90deg, transparent, transparent 49px, rgba(0,207,255,0.03) 50px);
+  }
+
+  .particles { position:absolute; inset:0; pointer-events:none; }
+  .particle {
+    position: absolute;
+    width: 3px; height: 3px;
+    background: var(--neon-blue);
+    border-radius: 50%;
+    animation: float linear infinite;
+    opacity: 0.6;
+  }
+
+  @keyframes float {
+    0% { transform: translateY(100vh) rotate(0deg); opacity:0; }
+    10% { opacity: 0.6; }
+    90% { opacity: 0.6; }
+    100% { transform: translateY(-50px) rotate(360deg); opacity:0; }
+  }
+
+  .title-content { position: relative; z-index:2; }
+
+  .lab-icon {
+    font-size: 80px;
+    animation: pulse-icon 2s ease-in-out infinite;
+    display: block;
+    margin-bottom: 20px;
+  }
+
+  @keyframes pulse-icon {
+    0%,100% { transform: scale(1); filter: drop-shadow(0 0 20px var(--neon-blue)); }
+    50% { transform: scale(1.1); filter: drop-shadow(0 0 40px var(--neon-blue)); }
+  }
+
+  h1.game-title {
+    font-family: 'Orbitron', monospace;
+    font-size: clamp(28px, 5vw, 64px);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--neon-blue), var(--neon-green), var(--neon-purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    filter: drop-shadow(0 0 30px rgba(0,207,255,0.5));
+    margin-bottom: 10px;
+  }
+
+  .game-subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--neon-green);
+    font-size: 16px;
+    letter-spacing: 3px;
+    margin-bottom: 40px;
+    opacity: 0.8;
+  }
+
+  .module-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    justify-content: center;
+    margin: 30px 0;
+    max-width: 900px;
+  }
+
+  .module-card {
+    background: var(--glass);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    width: 200px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .module-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent, rgba(0,207,255,0.05));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .module-card:hover::before { opacity: 1; }
+
+  .module-card:hover {
+    border-color: var(--neon-blue);
+    transform: translateY(-4px);
+    box-shadow: 0 8px 30px rgba(0,207,255,0.2);
+  }
+
+  .module-card .m-icon { font-size: 36px; margin-bottom: 8px; }
+  .module-card .m-title { font-size: 13px; font-weight: 700; color: var(--neon-blue); margin-bottom: 4px; }
+  .module-card .m-rooms { font-size: 11px; color: var(--dim); font-family: 'Share Tech Mono', monospace; }
+  .module-card .m-status {
+    position: absolute;
+    top: 8px; right: 8px;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: rgba(0,207,255,0.15);
+    color: var(--neon-blue);
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .module-card.locked { opacity: 0.4; cursor: not-allowed; }
+  .module-card.locked:hover { transform: none; border-color: var(--panel-border); }
+
+  .module-card.completed .m-status { background: rgba(0,255,136,0.15); color: var(--neon-green); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+    border: none;
+    color: white;
+    padding: 16px 48px;
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.3s;
+    box-shadow: 0 4px 20px rgba(0,207,255,0.3);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,207,255,0.5);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--neon-blue);
+    color: var(--neon-blue);
+    padding: 10px 28px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 2px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin: 5px;
+  }
+
+  .btn-secondary:hover {
+    background: rgba(0,207,255,0.1);
+    box-shadow: 0 0 15px rgba(0,207,255,0.3);
+  }
+
+  /* ========== LAB SCREEN ========== */
+  #lab-screen {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .lab-container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lab-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 24px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    margin-bottom: 20px;
+  }
+
+  .lab-module-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    color: var(--neon-blue);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .progress-bar-outer {
+    flex: 1;
+    max-width: 300px;
+    height: 8px;
+    background: var(--panel-border);
+    border-radius: 4px;
+    margin: 0 20px;
+    overflow: hidden;
+  }
+
+  .progress-bar-inner {
+    height: 100%;
+    background: linear-gradient(90deg, var(--neon-blue), var(--neon-green));
+    border-radius: 4px;
+    transition: width 0.5s ease;
+  }
+
+  .room-counter {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--dim);
+  }
+
+  /* ========== LAB SCENE ========== */
+  .lab-scene {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    position: relative;
+    height: 420px;
+    overflow: hidden;
+    cursor: default;
+    margin-bottom: 20px;
+  }
+
+  /* Lab background visual */
+  .lab-scene-bg {
+    position: absolute;
+    inset: 0;
+    background: 
+      linear-gradient(180deg, #0a1628 0%, #050e1a 100%);
+  }
+
+  /* Lab bench */
+  .lab-bench {
+    position: absolute;
+    bottom: 0;
+    left: 0; right: 0;
+    height: 180px;
+    background: linear-gradient(180deg, #0f2040, #0a1628);
+    border-top: 2px solid rgba(0,207,255,0.3);
+  }
+
+  .bench-surface {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 8px;
+    background: linear-gradient(90deg, #1a3a6a, #2a5090, #1a3a6a);
+    box-shadow: 0 0 15px rgba(0,207,255,0.4);
+  }
+
+  /* Wall shelves */
+  .shelf {
+    position: absolute;
+    height: 6px;
+    background: linear-gradient(90deg, #1a3a6a, #2a5090, #1a3a6a);
+    box-shadow: 0 0 10px rgba(0,207,255,0.2);
+  }
+
+  .shelf-1 { top: 80px; left: 30px; width: 200px; }
+  .shelf-2 { top: 80px; right: 30px; width: 200px; }
+
+  /* ========== CLICKABLE EQUIPMENT ========== */
+  .equipment {
+    position: absolute;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    filter: drop-shadow(0 0 8px rgba(0,207,255,0.3));
+  }
+
+  .equipment:hover {
+    filter: drop-shadow(0 0 20px rgba(0,207,255,0.8));
+    transform: scale(1.1);
+  }
+
+  .equipment.active {
+    filter: drop-shadow(0 0 25px var(--neon-green));
+    animation: active-glow 1.5s ease-in-out infinite;
+  }
+
+  @keyframes active-glow {
+    0%,100% { filter: drop-shadow(0 0 20px var(--neon-green)); }
+    50% { filter: drop-shadow(0 0 40px var(--neon-green)); }
+  }
+
+  .equipment.completed {
+    filter: drop-shadow(0 0 15px var(--neon-green)) opacity(0.6);
+  }
+
+  .equipment svg { display: block; }
+
+  .eq-label {
+    text-align: center;
+    font-size: 9px;
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--dim);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* Tooltip */
+  .eq-tooltip {
+    position: absolute;
+    background: rgba(10,22,40,0.95);
+    border: 1px solid var(--neon-blue);
+    color: var(--neon-blue);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s;
+    z-index: 10;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-bottom: 6px;
+  }
+
+  .equipment:hover .eq-tooltip { opacity: 1; }
+
+  .eq-checkmark {
+    position: absolute;
+    top: -8px; right: -8px;
+    background: var(--neon-green);
+    border-radius: 50%;
+    width: 18px; height: 18px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    color: #000;
+    font-weight: bold;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .equipment.completed .eq-checkmark { opacity: 1; }
+
+  /* Room name display */
+  .room-title-overlay {
+    position: absolute;
+    top: 20px; left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Orbitron', monospace;
+    font-size: 18px;
+    color: var(--neon-blue);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    text-shadow: 0 0 20px var(--neon-blue);
+    white-space: nowrap;
+    z-index: 5;
+  }
+
+  .room-desc-overlay {
+    position: absolute;
+    top: 50px; left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    color: var(--dim);
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    white-space: nowrap;
+    z-index: 5;
+  }
+
+  /* ========== PUZZLE PANEL ========== */
+  .puzzle-panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 24px;
+    flex: 1;
+  }
+
+  .puzzle-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--panel-border);
+  }
+
+  .puzzle-type-badge {
+    background: rgba(0,207,255,0.1);
+    border: 1px solid var(--neon-blue);
+    color: var(--neon-blue);
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .puzzle-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 16px;
+    color: white;
+    flex: 1;
+  }
+
+  .puzzle-content {
+    display: none;
+  }
+
+  .puzzle-content.active {
+    display: block;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .puzzle-idle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    color: var(--dim);
+    text-align: center;
+    gap: 12px;
+  }
+
+  .puzzle-idle .idle-icon { font-size: 48px; opacity: 0.3; }
+  .puzzle-idle p { font-family: 'Share Tech Mono', monospace; font-size: 14px; }
+
+  /* ========== PUZZLE TYPES ========== */
+
+  /* Multiple Choice */
+  .mc-question {
+    background: rgba(0,207,255,0.04);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+  }
+
+  .mc-question p {
+    font-size: 14px;
+    margin-bottom: 12px;
+    line-height: 1.6;
+    color: white;
+  }
+
+  .mc-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .mc-opt {
+    background: var(--glass);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text);
+    transition: all 0.2s;
+    text-align: left;
+    font-family: 'Exo 2', sans-serif;
+  }
+
+  .mc-opt:hover { border-color: var(--neon-blue); background: rgba(0,207,255,0.08); }
+  .mc-opt.correct { border-color: var(--neon-green); background: rgba(0,255,136,0.1); color: var(--neon-green); }
+  .mc-opt.wrong { border-color: var(--neon-red); background: rgba(255,56,96,0.1); color: var(--neon-red); }
+  .mc-opt.disabled { cursor: default; opacity: 0.6; }
+
+  .mc-feedback {
+    font-size: 12px;
+    margin-top: 8px;
+    min-height: 18px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .mc-feedback.ok { color: var(--neon-green); }
+  .mc-feedback.err { color: var(--neon-red); }
+
+  /* Code Puzzle */
+  .code-clues {
+    margin-bottom: 20px;
+  }
+
+  .code-clue {
+    background: rgba(0,207,255,0.04);
+    border: 1px solid var(--panel-border);
+    border-left: 3px solid var(--neon-blue);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .code-clue strong { color: var(--neon-yellow); }
+
+  .code-input-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-top: 16px;
+  }
+
+  .code-input {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--neon-green);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 18px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    flex: 1;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+
+  .code-input:focus { border-color: var(--neon-blue); }
+  .code-input.correct { border-color: var(--neon-green); }
+  .code-input.wrong { border-color: var(--neon-red); animation: shake 0.3s; }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  /* Clock Puzzle */
+  .clock-wrapper {
+    display: flex;
+    gap: 30px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .clock-container {
+    flex-shrink: 0;
+  }
+
+  #clock-svg {
+    filter: drop-shadow(0 0 15px rgba(0,207,255,0.3));
+  }
+
+  .clock-questions {
+    flex: 1;
+    min-width: 250px;
+  }
+
+  .clock-q {
+    background: rgba(0,207,255,0.04);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    font-size: 13px;
+  }
+
+  .clock-q p { margin-bottom: 8px; color: white; line-height: 1.5; }
+
+  .clock-selector {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .clock-time-btn {
+    background: var(--glass);
+    border: 1px solid var(--panel-border);
+    border-radius: 4px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--text);
+    transition: all 0.2s;
+  }
+
+  .clock-time-btn:hover { border-color: var(--neon-blue); }
+  .clock-time-btn.selected { border-color: var(--neon-purple); background: rgba(191,95,255,0.15); color: var(--neon-purple); }
+  .clock-time-btn.correct { border-color: var(--neon-green); background: rgba(0,255,136,0.1); color: var(--neon-green); }
+  .clock-time-btn.wrong { border-color: var(--neon-red); background: rgba(255,56,96,0.08); }
+
+  /* Yarn Puzzle */
+  .yarn-container {
+    position: relative;
+    width: 100%;
+  }
+
+  .yarn-columns {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .yarn-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .yarn-col-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    color: var(--neon-blue);
+    letter-spacing: 2px;
+    text-align: center;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .yarn-item {
+    background: var(--glass);
+    border: 2px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 12px;
+    text-align: center;
+    transition: all 0.2s;
+    position: relative;
+    line-height: 1.4;
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .yarn-item.left { border-right: 4px solid transparent; }
+  .yarn-item.right { border-left: 4px solid transparent; }
+
+  .yarn-item.selected { border-color: var(--neon-purple); background: rgba(191,95,255,0.15); }
+  .yarn-item.matched { border-color: var(--neon-green); background: rgba(0,255,136,0.08); color: var(--neon-green); cursor: default; }
+  .yarn-item.wrong-flash { border-color: var(--neon-red); background: rgba(255,56,96,0.08); }
+
+  .yarn-svg-overlay {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* ========== PUZZLE FOOTER ========== */
+  .puzzle-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--panel-border);
+  }
+
+  .puzzle-score {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--dim);
+  }
+
+  .puzzle-score span { color: var(--neon-yellow); }
+
+  /* ========== SUCCESS OVERLAY ========== */
+  .success-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+
+  .success-overlay.show { display: flex; }
+
+  .success-box {
+    background: var(--panel-bg);
+    border: 2px solid var(--neon-green);
+    border-radius: 20px;
+    padding: 48px;
+    text-align: center;
+    max-width: 480px;
+    width: 90%;
+    box-shadow: 0 0 60px rgba(0,255,136,0.3);
+    animation: successPop 0.4s ease;
+  }
+
+  @keyframes successPop {
+    from { transform: scale(0.7); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .success-icon { font-size: 64px; margin-bottom: 16px; }
+  .success-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 24px;
+    color: var(--neon-green);
+    margin-bottom: 8px;
+  }
+  .success-msg { color: var(--dim); font-size: 14px; margin-bottom: 24px; line-height: 1.6; }
+  .success-code {
+    background: rgba(0,255,136,0.08);
+    border: 1px solid var(--neon-green);
+    border-radius: 8px;
+    padding: 12px 24px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 20px;
+    color: var(--neon-green);
+    letter-spacing: 4px;
+    margin-bottom: 24px;
+  }
+
+  /* ========== MODULE COMPLETE ========== */
+  .module-complete-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.9);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+
+  .module-complete-overlay.show { display: flex; }
+
+  .module-complete-box {
+    background: var(--panel-bg);
+    border: 2px solid var(--neon-purple);
+    border-radius: 24px;
+    padding: 60px;
+    text-align: center;
+    max-width: 560px;
+    width: 90%;
+    box-shadow: 0 0 80px rgba(191,95,255,0.4);
+    animation: successPop 0.5s ease;
+  }
+
+  .mc-big-icon { font-size: 80px; margin-bottom: 20px; }
+  .mc-big-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 28px;
+    color: var(--neon-purple);
+    margin-bottom: 8px;
+  }
+
+  /* ========== SCORE HUD ========== */
+  .score-hud {
+    position: fixed;
+    top: 16px; right: 16px;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 10px 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    z-index: 50;
+    display: none;
+  }
+
+  .score-hud.visible { display: block; }
+
+  .score-hud .sh-label { color: var(--dim); font-size: 10px; letter-spacing: 1px; margin-bottom: 2px; }
+  .score-hud .sh-val { color: var(--neon-yellow); font-size: 18px; font-weight: bold; }
+
+  /* ========== FEEDBACK TOAST ========== */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--panel-bg);
+    border: 1px solid;
+    border-radius: 10px;
+    padding: 14px 28px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+    z-index: 300;
+    transition: transform 0.3s ease;
+    pointer-events: none;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.correct-toast { border-color: var(--neon-green); color: var(--neon-green); }
+  .toast.wrong-toast { border-color: var(--neon-red); color: var(--neon-red); }
+
+  /* ========== HINT BOX ========== */
+  .hint-box {
+    background: rgba(255,149,0,0.05);
+    border: 1px solid var(--neon-orange);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--neon-orange);
+    font-family: 'Share Tech Mono', monospace;
+    display: none;
+  }
+
+  .hint-box.show { display: block; }
+
+  /* ========== NAV BREADCRUMB ========== */
+  .breadcrumb {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--dim);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .breadcrumb span { color: var(--neon-blue); cursor: pointer; }
+  .breadcrumb span:hover { text-decoration: underline; }
+
+  /* responsive */
+  @media (max-width: 700px) {
+    .mc-options { grid-template-columns: 1fr; }
+    .clock-wrapper { flex-direction: column; }
+    .yarn-item { font-size: 11px; padding: 8px; }
+    h1.game-title { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SCORE HUD -->
+<div class="score-hud" id="scoreHud">
+  <div class="sh-label">SCORE</div>
+  <div class="sh-val" id="scoreDisplay">0</div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- SUCCESS OVERLAY (room complete) -->
+<div class="success-overlay" id="successOverlay">
+  <div class="success-box">
+    <div class="success-icon" id="successIcon">🔓</div>
+    <div class="success-title" id="successTitle">ROOM UNLOCKED!</div>
+    <div class="success-msg" id="successMsg">Excellent work, scientist!</div>
+    <div class="success-code" id="successCode" style="display:none"></div>
+    <button class="btn-primary" onclick="closeSuccess()">CONTINUE →</button>
+  </div>
+</div>
+
+<!-- MODULE COMPLETE OVERLAY -->
+<div class="module-complete-overlay" id="moduleCompleteOverlay">
+  <div class="module-complete-box">
+    <div class="mc-big-icon" id="mcBigIcon">🏆</div>
+    <div class="mc-big-title" id="mcBigTitle">MODULE COMPLETE!</div>
+    <div class="success-msg" id="mcBigMsg">You've mastered this module!</div>
+    <button class="btn-primary" onclick="closeModuleComplete()" style="margin-top:16px">RETURN TO LAB →</button>
+  </div>
+</div>
+
+<!-- =================== TITLE SCREEN =================== -->
+<div class="screen active" id="title-screen">
+  <div class="lab-bg"></div>
+  <div class="particles" id="particles"></div>
+  <div class="title-content">
+    <span class="lab-icon">🔬</span>
+    <h1 class="game-title">Science Lab<br>Escape Room</h1>
+    <p class="game-subtitle">⚗️ BREAK OUT OF CURIOSITY · UNLOCK KNOWLEDGE ⚗️</p>
+    <p style="color:var(--dim);font-size:13px;margin-bottom:30px;font-family:'Share Tech Mono',monospace;">
+      Click on lab equipment to reveal puzzles. Solve to unlock the next room.
+    </p>
+    <div class="module-cards" id="moduleCards">
+      <!-- Filled by JS -->
+    </div>
+    <br>
+    <button class="btn-primary" onclick="startModule(0)">⚗️ BEGIN EXPERIMENT</button>
+    <br><br>
+    <button class="btn-secondary" onclick="resetProgress()">↺ RESET PROGRESS</button>
+  </div>
+</div>
+
+<!-- =================== LAB SCREEN =================== -->
+<div class="screen" id="lab-screen">
+  <div class="lab-container">
+
+    <div class="breadcrumb">
+      <span onclick="goHome()">⌂ HOME</span> / 
+      <span id="bcModule">Module</span> / 
+      <span id="bcRoom" style="color:var(--dim);cursor:default"></span>
+    </div>
+
+    <div class="lab-header">
+      <span class="lab-module-name" id="labModuleName">MODULE 1</span>
+      <div class="progress-bar-outer">
+        <div class="progress-bar-inner" id="progressBar" style="width:0%"></div>
+      </div>
+      <span class="room-counter" id="roomCounter">Room 0/0</span>
+    </div>
+
+    <!-- Lab scene -->
+    <div class="lab-scene" id="labScene">
+      <div class="lab-scene-bg"></div>
+
+      <!-- ceiling light -->
+      <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);width:200px;height:4px;background:linear-gradient(90deg,transparent,rgba(0,207,255,0.5),transparent);box-shadow:0 0 40px rgba(0,207,255,0.4);"></div>
+
+      <!-- wall grid lines -->
+      <div style="position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent,transparent 99px,rgba(0,207,255,0.02) 100px),repeating-linear-gradient(0deg,transparent,transparent 49px,rgba(0,207,255,0.02) 50px);"></div>
+
+      <div class="shelf shelf-1"></div>
+      <div class="shelf shelf-2"></div>
+
+      <div class="lab-bench">
+        <div class="bench-surface"></div>
+      </div>
+
+      <!-- Room title overlay -->
+      <div class="room-title-overlay" id="roomTitleOverlay"></div>
+      <div class="room-desc-overlay" id="roomDescOverlay"></div>
+
+      <!-- Equipment items rendered here by JS -->
+      <div id="equipmentContainer"></div>
+    </div>
+
+    <!-- Puzzle panel -->
+    <div class="puzzle-panel" id="puzzlePanel">
+      <div class="puzzle-header">
+        <div class="puzzle-type-badge" id="puzzleTypeBadge">PUZZLE</div>
+        <div class="puzzle-title" id="puzzleTitleDisplay">Select equipment to begin</div>
+      </div>
+
+      <div class="puzzle-idle" id="puzzleIdle">
+        <span class="idle-icon">🧪</span>
+        <p>Click on a piece of lab equipment above to reveal a puzzle</p>
+        <p style="font-size:11px;opacity:0.5">Complete all puzzles in the room to advance</p>
+      </div>
+
+      <div id="puzzleContentArea"></div>
+
+      <div class="puzzle-footer">
+        <div class="puzzle-score">POINTS: <span id="footerScore">0</span></div>
+        <div>
+          <button class="btn-secondary" id="hintBtn" onclick="showHint()" style="display:none">💡 HINT</button>
+          <button class="btn-secondary" id="checkBtn" onclick="checkAnswer()" style="display:none">CHECK ANSWER ▶</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// =====================================================
+// GAME DATA
+// =====================================================
+
+const MODULES = [
+  {
+    id: 0,
+    name: "Life, Viruses & Cells",
+    icon: "🦠",
+    color: "#00cfff",
+    rooms: [
+      {
+        id: "L1",
+        name: "The Entry Lab",
+        desc: "Click the microscope to begin",
+        equipment: [
+          {
+            id: "microscope",
+            label: "Microscope",
+            tooltip: "Investigate life",
+            x: 120, y: 220,
+            puzzle: {
+              type: "multiple_choice",
+              title: "Biotic vs Abiotic & Characteristics of Life",
+              badge: "MULTIPLE CHOICE LOCK",
+              questions: [
+                {
+                  q: "Which of the following is a BIOTIC factor in an environment?",
+                  options: ["Sunlight", "Temperature", "Fallen leaves", "Soil minerals"],
+                  correct: 2,
+                  explanation: "Fallen leaves are biotic — they are byproducts of once-living organisms."
+                },
+                {
+                  q: "What is HOMEOSTASIS?",
+                  options: ["Increase in size of an organism", "Ability to maintain a stable internal environment", "Copying of DNA before division", "Producing offspring"],
+                  correct: 1,
+                  explanation: "Homeostasis is the maintenance of a stable internal environment despite external changes."
+                },
+                {
+                  q: "Which characteristic of life describes all chemical reactions within an organism?",
+                  options: ["Organization", "Reproduction", "Metabolism", "Growth & Development"],
+                  correct: 2,
+                  explanation: "Metabolism includes all chemical reactions: anabolism (building up) and catabolism (breaking down)."
+                },
+                {
+                  q: "A plant growing towards light is an example of:",
+                  options: ["Metabolism", "Homeostasis", "Response to stimuli", "Evolutionary adaptation"],
+                  correct: 2,
+                  explanation: "Growing toward light (phototropism) is a response to an environmental stimulus."
+                }
+              ],
+              unlockCode: "LIFE",
+              hint: "Remember the 7 characteristics of life: Organization, Metabolism, Homeostasis, Growth, Reproduction, Response, Adaptation."
+            }
+          }
+        ]
+      },
+      {
+        id: "L2",
+        name: "Virus Vault",
+        desc: "Click the test tube to investigate viruses",
+        equipment: [
+          {
+            id: "testtube",
+            label: "Test Tube",
+            tooltip: "Analyze viral samples",
+            x: 200, y: 240,
+            puzzle: {
+              type: "code",
+              title: "Viral Structure & Replication",
+              badge: "CODE PUZZLE",
+              clues: [
+                { q: "What is the protein coat surrounding a virus's genetic material called?", answer: "CAPSID", hint_letter: "C", clue_letter: "C" },
+                { q: "In the lytic cycle, the host cell's machinery is _____ to copy viral DNA.", answer: "HIJACKED", hint_letter: "H", clue_letter: "H" },
+                { q: "What type of parasite is a virus? (obligate _____ parasite)", answer: "INTRACELLULAR", hint_letter: "I", clue_letter: "I" },
+                { q: "What process describes new viruses bursting out of the host cell?", answer: "LYSIS", hint_letter: "L", clue_letter: "L" },
+                { q: "Are viruses considered to have _____ (their own chemical reactions)?", answer: "METABOLISM", hint_letter: "NO — they have no metabolism", clue_letter: "S (no metabolism — they are inert)" }
+              ],
+              display_clues: [
+                { label: "1st step of viral replication (virus binds to host)", first_letter: "A", answer_word: "ATTACHMENT" },
+                { label: "Protein coat of a virus", first_letter: "C", answer_word: "CAPSID" },
+                { label: "In lytic cycle, host cell ___ makes viral copies", first_letter: "M", answer_word: "MACHINERY" },
+                { label: "Viruses are ___ — they are not made of cells", first_letter: "A", answer_word: "ACELLULAR" },
+                { label: "Final step of lytic cycle — new viruses escape", first_letter: "R", answer_word: "RELEASE" }
+              ],
+              code: "ACMAR",
+              hint: "Think about the lytic cycle stages and viral vocabulary: the step when the virus first binds to the host, the protein shell surrounding viral DNA, what the host cell provides to copy the virus, a term meaning not made of cells, and the final step when new viruses burst out.",
+              unlockMsg: "Viral secrets decoded!"
+            }
+          }
+        ]
+      },
+      {
+        id: "L3",
+        name: "Cell Theory Chamber",
+        desc: "Click the beaker to explore cell theory",
+        equipment: [
+          {
+            id: "beaker",
+            label: "Beaker",
+            tooltip: "Study cell theory",
+            x: 280, y: 235,
+            puzzle: {
+              type: "clock",
+              title: "Cell Theory & Prokaryote vs Eukaryote",
+              badge: "CLOCK PUZZLE",
+              intro: "Set each clock hand to the correct time based on your answer. The hour = answer number (1-4), minute = 00.",
+              questions: [
+                {
+                  q: "Cell theory states ALL living organisms are composed of one or more ___. Which number tenet is this?",
+                  options: ["1:00", "2:00", "3:00", "4:00"],
+                  correct: 0,
+                  label: "Clock A",
+                  explanation: "This is Tenet 1 of cell theory."
+                },
+                {
+                  q: "Prokaryotes have ribosomes of which size?",
+                  options: ["50S", "60S", "70S", "80S"],
+                  correct: 2,
+                  label: "Clock B",
+                  explanation: "Prokaryotes have 70S ribosomes; eukaryotes have 80S (70S in mitochondria/chloroplasts)."
+                },
+                {
+                  q: "Who first observed cells in cork (1665)?",
+                  options: ["Leeuwenhoek", "Schwann", "Virchow", "Robert Hooke"],
+                  correct: 3,
+                  label: "Clock C",
+                  explanation: "Robert Hooke first observed cork cells in 1665, coining the term 'cell'."
+                }
+              ],
+              hint: "Review: Cell theory tenets, ribosome sizes (70S vs 80S), and the history of the microscope."
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 1,
+    name: "Cellular Complexities",
+    icon: "🔭",
+    color: "#bf5fff",
+    rooms: [
+      {
+        id: "C1",
+        name: "Organelle Observatory",
+        desc: "Click the microscope to study organelles",
+        equipment: [
+          {
+            id: "microscope2",
+            label: "Microscope",
+            tooltip: "Examine organelles",
+            x: 120, y: 220,
+            puzzle: {
+              type: "yarn",
+              title: "Organelle Structure & Function",
+              badge: "YARN PUZZLE",
+              instruction: "Match each organelle (left) to its primary function (right).",
+              pairs: [
+                { left: "Mitochondria", right: "Produces ATP via aerobic respiration" },
+                { left: "Ribosome", right: "Site of protein synthesis (translation)" },
+                { left: "Golgi Apparatus", right: "Modifies & packages proteins for shipping" },
+                { left: "Lysosome", right: "Intracellular digestion of waste & foreign particles" },
+                { left: "Nucleus", right: "Stores genetic info; site of transcription" }
+              ],
+              hint: "Remember: Mitochondria = powerhouse, Ribosomes = protein factories, Golgi = post office, Lysosomes = cleanup crew, Nucleus = control center."
+            }
+          }
+        ]
+      },
+      {
+        id: "C2",
+        name: "Membrane Maze",
+        desc: "Click the beaker to explore the cell membrane",
+        equipment: [
+          {
+            id: "beaker2",
+            label: "Beaker",
+            tooltip: "Study fluid mosaic model",
+            x: 200, y: 230,
+            puzzle: {
+              type: "code",
+              title: "The Fluid Mosaic Model",
+              badge: "CODE PUZZLE",
+              display_clues: [
+                { label: "Hydrophilic heads face ___ (outward into water)", first_letter: "O", answer_word: "OUTWARD" },
+                { label: "Hydrophobic tails face ___ (away from water)", first_letter: "I", answer_word: "INWARD" },
+                { label: "Proteins are ___ throughout the bilayer like tiles", first_letter: "E", answer_word: "EMBEDDED" },
+                { label: "___ stabilizes membrane fluidity in animal cells", first_letter: "C", answer_word: "CHOLESTEROL" },
+                { label: "Allows specific ions to cross: ___ proteins", first_letter: "C", answer_word: "CHANNEL" }
+              ],
+              code: "OIECC",
+              hint: "Think about the fluid mosaic model: which direction do the hydrophilic heads point, which direction do the hydrophobic tails point, how are proteins described as being placed in the bilayer, which molecule stabilizes fluidity in animal membranes, and what type of protein lets specific ions cross.",
+              unlockMsg: "Membrane structure mastered!"
+            }
+          }
+        ]
+      },
+      {
+        id: "C3",
+        name: "Diffusion Lab",
+        desc: "Click the flask to study transport",
+        equipment: [
+          {
+            id: "flask",
+            label: "Erlenmeyer Flask",
+            tooltip: "Study diffusion & osmosis",
+            x: 280, y: 225,
+            puzzle: {
+              type: "multiple_choice",
+              title: "Diffusion, Osmosis & Transport",
+              badge: "MULTIPLE CHOICE LOCK",
+              questions: [
+                {
+                  q: "Diffusion moves particles from a region of ___ concentration to ___ concentration.",
+                  options: ["Low → High", "High → Low", "Equal → Equal", "High → High"],
+                  correct: 1,
+                  explanation: "Diffusion always moves down the concentration gradient: high to low."
+                },
+                {
+                  q: "A plant cell placed in a hypertonic solution will undergo:",
+                  options: ["Turgidity", "Lysis", "Plasmolysis", "Osmosis inward"],
+                  correct: 2,
+                  explanation: "In hypertonic solution, water leaves the plant cell → cytoplasm shrinks from wall → plasmolysis."
+                },
+                {
+                  q: "Active transport requires ___ and moves molecules ___ the concentration gradient.",
+                  options: ["ATP; down", "ATP; against", "No energy; against", "Kinetic energy; down"],
+                  correct: 1,
+                  explanation: "Active transport uses ATP to move molecules against their concentration gradient."
+                },
+                {
+                  q: "Which is an example of facilitated diffusion?",
+                  options: ["O₂ crossing the bilayer", "Na⁺/K⁺ pump", "Glucose entering via carrier proteins", "Endocytosis"],
+                  correct: 2,
+                  explanation: "Glucose needs carrier proteins to cross the membrane — still down gradient, no ATP = facilitated diffusion."
+                }
+              ],
+              unlockCode: "CELL",
+              hint: "Key distinctions: passive = no ATP, active = ATP; simple diffusion vs facilitated diffusion vs osmosis."
+            }
+          }
+        ]
+      },
+      {
+        id: "C4",
+        name: "Specialized Cell Station",
+        desc: "Click the test tube rack to study specialized cells",
+        equipment: [
+          {
+            id: "rack",
+            label: "Test Tube Rack",
+            tooltip: "Study specialized cells",
+            x: 360, y: 230,
+            puzzle: {
+              type: "yarn",
+              title: "Specialized Cells — Structure Matches Function",
+              badge: "YARN PUZZLE",
+              instruction: "Match each specialized cell (left) to its structural adaptation (right).",
+              pairs: [
+                { left: "Red Blood Cell", right: "Biconcave disc, no nucleus — maximizes haemoglobin space" },
+                { left: "Sperm Cell", right: "Long flagellum + acrosome for fertilization" },
+                { left: "Root Hair Cell", right: "Long thin extension increases surface area for absorption" },
+                { left: "Guard Cell", right: "Bean-shaped pairs controlling stomatal opening" },
+                { left: "Xylem Vessel", right: "Dead at maturity, lignified walls, no end walls — water transport" }
+              ],
+              hint: "Think about how each cell's shape directly relates to what it does. Form follows function!"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 2,
+    name: "Classification, Evolution & Natural Selection",
+    icon: "🧬",
+    color: "#00ff88",
+    rooms: [
+      {
+        id: "EV1",
+        name: "Taxonomy Tower",
+        desc: "Click the petri dish to study classification",
+        equipment: [
+          {
+            id: "petri",
+            label: "Petri Dish",
+            tooltip: "Classification hierarchy",
+            x: 120, y: 230,
+            puzzle: {
+              type: "code",
+              title: "Classification Hierarchy & Binomial Naming",
+              badge: "CODE PUZZLE",
+              display_clues: [
+                { label: "Broadest level of classification (above Kingdom)", first_letter: "D", answer_word: "DOMAIN" },
+                { label: "A lion's genus name: ___thera", first_letter: "P", answer_word: "PANTHERA" },
+                { label: "Species definition: organisms that produce ___ offspring", first_letter: "F", answer_word: "FERTILE" },
+                { label: "Who developed the binomial naming system?", first_letter: "L", answer_word: "LINNAEUS" },
+                { label: "Mnemonic first word: Dear King Philip...: 'Dear' = ___", first_letter: "D", answer_word: "DOMAIN" }
+              ],
+              code: "DPFLD",
+              hint: "Think about the classification hierarchy: the broadest level above Kingdom, the genus name of a lion, what kind of offspring defines a species, who invented binomial naming, and the first level in the taxonomic hierarchy mnemonic.",
+              unlockMsg: "Classification hierarchy mastered!"
+            }
+          }
+        ]
+      },
+      {
+        id: "EV2",
+        name: "Key Chamber",
+        desc: "Click the magnifying glass to use dichotomous keys",
+        equipment: [
+          {
+            id: "magnify",
+            label: "Magnifying Glass",
+            tooltip: "Dichotomous keys & vertebrates",
+            x: 200, y: 230,
+            puzzle: {
+              type: "yarn",
+              title: "Vertebrate Groups & Arthropods",
+              badge: "YARN PUZZLE",
+              instruction: "Match each animal group (left) to its correct characteristic (right).",
+              pairs: [
+                { left: "Mammals", right: "Hair/fur; warm-blooded; live young" },
+                { left: "Amphibians", right: "Moist skin; gills as larva, lungs/skin as adult; cold-blooded" },
+                { left: "Insects", right: "6 legs, 3 body segments, usually 2 pairs of wings" },
+                { left: "Arachnids", right: "8 legs, 2 body segments (cephalothorax + abdomen), no wings" },
+                { left: "Reptiles", right: "Dry scales; leathery-shelled eggs; cold-blooded; lungs" }
+              ],
+              hint: "Count legs for arthropods: 6 = insect, 8 = arachnid. For vertebrates, think about skin covering and temperature regulation."
+            }
+          }
+        ]
+      },
+      {
+        id: "EV3",
+        name: "Kingdom Lab",
+        desc: "Click the centrifuge to explore kingdoms",
+        equipment: [
+          {
+            id: "centrifuge",
+            label: "Centrifuge",
+            tooltip: "Plant vs Animal kingdom",
+            x: 280, y: 225,
+            puzzle: {
+              type: "multiple_choice",
+              title: "Plant & Animal Kingdoms",
+              badge: "MULTIPLE CHOICE LOCK",
+              questions: [
+                {
+                  q: "Which feature is present in plant cells but ABSENT in animal cells?",
+                  options: ["Mitochondria", "Cell wall", "Ribosomes", "Nucleus"],
+                  correct: 1,
+                  explanation: "Plant cells have a cellulose cell wall; animal cells do not."
+                },
+                {
+                  q: "Which plant group reproduces by SPORES (not seeds)?",
+                  options: ["Monocotyledons", "Dicotyledons", "Ferns (Pteridophyta)", "Gymnosperms"],
+                  correct: 2,
+                  explanation: "Ferns (Pteridophyta) have no flowers or seeds — they reproduce by spores."
+                },
+                {
+                  q: "A flower with parts in multiples of 3 belongs to which plant group?",
+                  options: ["Dicotyledons", "Ferns", "Monocotyledons", "Mosses"],
+                  correct: 2,
+                  explanation: "Monocotyledons have flower parts in multiples of 3; dicotyledons in multiples of 4 or 5."
+                },
+                {
+                  q: "What is the storage carbohydrate in animal cells?",
+                  options: ["Starch", "Cellulose", "Glucose", "Glycogen"],
+                  correct: 3,
+                  explanation: "Animals store carbohydrate as glycogen; plants store it as starch."
+                }
+              ],
+              unlockCode: "KING",
+              hint: "Plant vs animal: Cell wall (plant), chloroplasts (plant), glycogen vs starch, mono vs dicot."
+            }
+          }
+        ]
+      },
+      {
+        id: "EV4",
+        name: "DNA Detective",
+        desc: "Click the gel electrophoresis to study DNA evidence",
+        equipment: [
+          {
+            id: "gel",
+            label: "Gel Electrophoresis",
+            tooltip: "Phylogenetics & DNA",
+            x: 360, y: 228,
+            puzzle: {
+              type: "clock",
+              title: "DNA Classification & Phylogenetic Trees",
+              badge: "CLOCK PUZZLE",
+              intro: "Select the correct answer for each phylogenetics question.",
+              questions: [
+                {
+                  q: "Humans and chimpanzees share approximately what % of their DNA?",
+                  options: ["50%", "75%", "~98.7%", "100%"],
+                  correct: 2,
+                  label: "Similarity A",
+                  explanation: "Humans and chimps share ~98.7% of DNA, confirming close evolutionary relationship."
+                },
+                {
+                  q: "On a phylogenetic tree, what does a NODE (branch point) represent?",
+                  options: ["A living species", "A common ancestor", "A DNA mutation", "A fossil"],
+                  correct: 1,
+                  label: "Tree Reading B",
+                  explanation: "Nodes represent common ancestors shared by the groups that branch from them."
+                },
+                {
+                  q: "More similar DNA sequences indicate organisms diverged from a common ancestor:",
+                  options: ["Very long ago", "More recently", "Never diverged", "At random times"],
+                  correct: 1,
+                  label: "Divergence C",
+                  explanation: "More similar DNA = more recent common ancestor = more closely related."
+                }
+              ],
+              hint: "Key principles: more similar DNA = closer relatives; nodes = common ancestors; tips = living organisms."
+            }
+          }
+        ]
+      },
+      {
+        id: "EV5",
+        name: "Evolution Engine",
+        desc: "Click the bunsen burner to unlock natural selection",
+        equipment: [
+          {
+            id: "bunsen",
+            label: "Bunsen Burner",
+            tooltip: "Natural selection mechanisms",
+            x: 450, y: 228,
+            puzzle: {
+              type: "multiple_choice",
+              title: "Natural Selection & Evolution",
+              badge: "MULTIPLE CHOICE LOCK",
+              questions: [
+                {
+                  q: "In natural selection, 'Survival of the Fittest' means:",
+                  options: ["The physically strongest survive", "Best adapted to environment survive & reproduce", "Fastest organisms survive", "Largest organisms survive"],
+                  correct: 1,
+                  explanation: "'Fittest' means best adapted to the environment, NOT physically strongest."
+                },
+                {
+                  q: "In antibiotic resistance, which step comes FIRST?",
+                  options: ["All bacteria become resistant", "Antibiotic kills most bacteria", "Random mutations create some resistant bacteria", "Resistant bacteria reproduce"],
+                  correct: 2,
+                  explanation: "Variation (random mutations) must exist BEFORE selection pressure acts on the population."
+                },
+                {
+                  q: "The Peppered Moth example showed that dark moths survived better during the Industrial Revolution because:",
+                  options: ["They were stronger", "They camouflaged on soot-blackened trees", "They reproduced faster", "They were larger"],
+                  correct: 1,
+                  explanation: "Dark moths were better camouflaged against blackened trees — a classic example of selection pressure changing allele frequency."
+                },
+                {
+                  q: "Variation in a population arises from:",
+                  options: ["Homeostasis and metabolism", "Random DNA mutations and sexual reproduction", "Active transport only", "Natural selection itself"],
+                  correct: 1,
+                  explanation: "Variation is the raw material for natural selection — it comes from random mutations and genetic recombination during reproduction."
+                }
+              ],
+              unlockCode: "EVOLV",
+              hint: "Remember Darwin's 5 steps: Variation → Overproduction → Selection Pressure → Survival of Fittest → Inheritance."
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    id: 3,
+    name: "Photosynthesis & Cell Respiration",
+    icon: "☀️",
+    color: "#ffe600",
+    rooms: [
+      {
+        id: "P1",
+        name: "ATP Energy Lab",
+        desc: "Click the beaker to investigate ATP & energy",
+        equipment: [
+          {
+            id: "beaker_atp",
+            label: "Beaker",
+            tooltip: "Investigate ATP & ADP",
+            x: 140, y: 230,
+            puzzle: {
+              type: "multiple_choice",
+              title: "ATP, ADP & Cellular Energy",
+              badge: "MULTIPLE CHOICE LOCK",
+              questions: [
+                {
+                  q: "What does ATP stand for?",
+                  options: ["Adenosine Triphosphate", "Adenine Tri-Phosphorus", "Adenosine Two-Phosphate", "Active Transport Protein"],
+                  correct: 0,
+                  explanation: "ATP = Adenosine Triphosphate — the universal energy currency of all living cells."
+                },
+                {
+                  q: "When ATP is hydrolysed to ADP + Pᵢ, what happens to energy?",
+                  options: ["Energy is stored", "Energy is released for cellular work", "Energy is destroyed", "Energy is converted to light"],
+                  correct: 1,
+                  explanation: "Breaking the terminal phosphate bond of ATP releases energy for cellular activities like active transport, muscle contraction, etc."
+                },
+                {
+                  q: "Which cellular activity uses ATP to move molecules AGAINST their concentration gradient?",
+                  options: ["Simple diffusion", "Osmosis", "Active transport", "Facilitated diffusion"],
+                  correct: 2,
+                  explanation: "Active transport uses ATP to power carrier proteins to move molecules against their concentration gradient — e.g. the Na⁺/K⁺ pump."
+                },
+                {
+                  q: "The conversion of ADP + Pᵢ back to ATP requires:",
+                  options: ["Energy input (phosphorylation)", "Energy release", "Water only", "Oxygen only"],
+                  correct: 0,
+                  explanation: "Reforming ATP from ADP requires energy input — this is phosphorylation. The cycle is: ATP ⇌ ADP + Pᵢ + Energy."
+                }
+              ],
+              unlockCode: "ATP",
+              hint: "Remember: ATP releases energy when broken down (ATP → ADP + Pᵢ + Energy). Energy is stored when rebuilt. ATP powers active transport, muscle contraction, protein synthesis, and more."
+            }
+          }
+        ]
+      },
+      {
+        id: "P2",
+        name: "Photosynthesis Chamber",
+        desc: "Click the flask to explore photosynthesis",
+        equipment: [
+          {
+            id: "flask_photo",
+            label: "Erlenmeyer Flask",
+            tooltip: "Explore photosynthesis stages",
+            x: 140, y: 225,
+            puzzle: {
+              type: "yarn",
+              title: "Two Stages of Photosynthesis",
+              badge: "YARN PUZZLE",
+              instruction: "Match each photosynthesis stage / component (left) to its correct description (right).",
+              pairs: [
+                { left: "Light-Dependent Reactions", right: "Occur on thylakoid membranes; produce ATP & NADPH; release O₂ via photolysis" },
+                { left: "Calvin Cycle (Stroma)", right: "CO₂ fixed by RuBisCO; uses ATP & NADPH to build G3P (glucose precursor)" },
+                { left: "Chlorophyll", right: "Green pigment that absorbs red & blue light; reflects green; captures light energy" },
+                { left: "Photolysis", right: "Splitting of water by light energy → releases O₂, H⁺ ions, and electrons" },
+                { left: "RuBisCO", right: "Enzyme that fixes CO₂ onto RuBP in the Calvin Cycle (carbon fixation)" }
+              ],
+              hint: "Stage 1 = thylakoids (light-dependent). Stage 2 = stroma (Calvin Cycle, needs ATP + NADPH from Stage 1). Photolysis splits water. RuBisCO fixes CO₂."
+            }
+          },
+          {
+            id: "testtube_photo",
+            label: "Test Tube",
+            tooltip: "Chloroplast structure",
+            x: 300, y: 240,
+            puzzle: {
+              type: "code",
+              title: "Chloroplast Structure & Photosynthesis Equation",
+              badge: "CODE PUZZLE",
+              display_clues: [
+                { label: "Flattened membrane sacs stacked in grana — site of light reactions", first_letter: "T", answer_word: "THYLAKOIDS" },
+                { label: "Fluid-filled space surrounding grana — site of Calvin Cycle", first_letter: "S", answer_word: "STROMA" },
+                { label: "In the overall equation: 6CO₂ + 6H₂O + Light → Glucose + ___", first_letter: "O", answer_word: "OXYGEN" },
+                { label: "Stacks of thylakoids that maximise surface area for light absorption", first_letter: "G", answer_word: "GRANA" },
+                { label: "The organic molecule (sugar) produced as the main output of photosynthesis", first_letter: "G", answer_word: "GLUCOSE" }
+              ],
+              code: "TSOGG",
+              hint: "Think about chloroplast structures and the photosynthesis equation: the flattened membrane sacs in grana, the fluid-filled space where the Calvin Cycle happens, the gas released as a product, the stacks that maximize surface area, and the sugar produced.",
+              unlockMsg: "Photosynthesis pathway unlocked!"
+            }
+          }
+        ]
+      },
+      {
+        id: "P3",
+        name: "Respiration Reactor",
+        desc: "Click the centrifuge to explore cellular respiration stages",
+        equipment: [
+          {
+            id: "centrifuge_resp",
+            label: "Centrifuge",
+            tooltip: "Stages of cellular respiration",
+            x: 130, y: 225,
+            puzzle: {
+              type: "clock",
+              title: "Stages of Cellular Respiration",
+              badge: "CLOCK PUZZLE",
+              intro: "Select the correct answer for each cellular respiration question.",
+              questions: [
+                {
+                  q: "How many NET ATP molecules are produced during Glycolysis (per glucose)?",
+                  options: ["0 ATP", "2 ATP", "4 ATP", "32 ATP"],
+                  correct: 1,
+                  label: "Glycolysis ATP",
+                  explanation: "Glycolysis produces 2 NET ATP (plus 2 NADH) per glucose molecule in the cytoplasm."
+                },
+                {
+                  q: "Where does the Krebs Cycle (Citric Acid Cycle) take place?",
+                  options: ["Cytoplasm", "Mitochondrial matrix", "Thylakoid membrane", "Inner mitochondrial membrane"],
+                  correct: 1,
+                  label: "Krebs Location",
+                  explanation: "The Krebs Cycle occurs in the mitochondrial matrix, after the Link Reaction converts pyruvate to Acetyl-CoA."
+                },
+                {
+                  q: "What is the FINAL electron acceptor in the Electron Transport Chain?",
+                  options: ["Carbon dioxide", "Glucose", "Oxygen (O₂)", "NADH"],
+                  correct: 2,
+                  label: "Final Acceptor",
+                  explanation: "O₂ is the final electron acceptor in aerobic respiration — it combines with H⁺ and electrons to form water (H₂O)."
+                }
+              ],
+              hint: "Glycolysis = cytoplasm, 2 ATP net. Link Reaction + Krebs = mitochondrial matrix. ETC = inner mitochondrial membrane. O₂ is the final electron acceptor."
+            }
+          },
+          {
+            id: "microscope_resp",
+            label: "Microscope",
+            tooltip: "ATP yield per glucose",
+            x: 310, y: 220,
+            puzzle: {
+              type: "multiple_choice",
+              title: "ATP Yield & Respiration Stages",
+              badge: "MULTIPLE CHOICE LOCK",
+              questions: [
+                {
+                  q: "Which stage of respiration produces the MOST ATP per glucose?",
+                  options: ["Glycolysis", "Link Reaction", "Krebs Cycle", "Electron Transport Chain"],
+                  correct: 3,
+                  explanation: "The ETC produces ~32–34 ATP per glucose via chemiosmosis — by far the highest-yielding stage."
+                },
+                {
+                  q: "During the Link Reaction, pyruvate is converted to:",
+                  options: ["Glucose", "Acetyl-CoA", "Oxaloacetate", "G3P"],
+                  correct: 1,
+                  explanation: "Pyruvate is decarboxylated and oxidised to Acetyl-CoA (2C) in the Link Reaction, releasing CO₂ and producing NADH."
+                },
+                {
+                  q: "In the Electron Transport Chain, H⁺ ions flow back through ___ to generate ATP.",
+                  options: ["Ribosome", "ATP synthase", "RuBisCO", "Carrier proteins"],
+                  correct: 1,
+                  explanation: "H⁺ ions flow back through ATP synthase (chemiosmosis), driving the synthesis of ATP — this is oxidative phosphorylation."
+                }
+              ],
+              unlockCode: "ETC",
+              hint: "ETC is the powerhouse stage (~32–34 ATP). Link Reaction makes Acetyl-CoA. ATP synthase uses H⁺ gradient for chemiosmosis."
+            }
+          }
+        ]
+      },
+      {
+        id: "P4",
+        name: "Aerobic vs Anaerobic Arena",
+        desc: "Click the bunsen burner to compare respiration types",
+        equipment: [
+          {
+            id: "bunsen_anaerobic",
+            label: "Bunsen Burner",
+            tooltip: "Aerobic vs anaerobic respiration",
+            x: 140, y: 228,
+            puzzle: {
+              type: "yarn",
+              title: "Aerobic vs Anaerobic Respiration",
+              badge: "YARN PUZZLE",
+              instruction: "Match each statement (left) to the correct respiration type (right). Some may match to the same type.",
+              pairs: [
+                { left: "Produces ~36–38 ATP per glucose", right: "Aerobic Respiration" },
+                { left: "End products: Ethanol + CO₂ (in yeast)", right: "Anaerobic Respiration" },
+                { left: "Uses O₂ as final electron acceptor", right: "Aerobic Respiration" },
+                { left: "Creates an oxygen debt (lactate in animals)", right: "Anaerobic Respiration" },
+                { left: "Occurs in all stages: Glycolysis → Krebs → ETC", right: "Aerobic Respiration" }
+              ],
+              hint: "Aerobic = O₂ present, ~38 ATP, CO₂ + H₂O products. Anaerobic = no O₂, only 2 ATP, produces lactate (animals) or ethanol + CO₂ (yeast/plants)."
+            }
+          },
+          {
+            id: "gel_photo",
+            label: "Gel Box",
+            tooltip: "Photosynthesis vs Respiration comparison",
+            x: 310, y: 228,
+            puzzle: {
+              type: "multiple_choice",
+              title: "Photosynthesis vs Cellular Respiration — Final Boss",
+              badge: "MULTIPLE CHOICE LOCK",
+              questions: [
+                {
+                  q: "Photosynthesis and cellular respiration are described as COMPLEMENTARY processes because:",
+                  options: ["They both produce ATP", "The products of one are the reactants of the other", "They occur in the same organelle", "They both require sunlight"],
+                  correct: 1,
+                  explanation: "Photosynthesis produces glucose + O₂ (which respiration uses); respiration produces CO₂ + H₂O (which photosynthesis uses). They cycle each other's products."
+                },
+                {
+                  q: "Which process occurs CONTINUOUSLY in ALL living cells, 24 hours a day?",
+                  options: ["Photosynthesis", "Cellular respiration", "The Calvin Cycle", "Photolysis"],
+                  correct: 1,
+                  explanation: "Cellular respiration occurs in ALL living cells continuously. Photosynthesis only occurs in autotrophs and only in the presence of light."
+                },
+                {
+                  q: "Anaerobic respiration in YEAST produces which end products?",
+                  options: ["Lactate + H₂O", "CO₂ + H₂O + ATP", "Ethanol + CO₂", "Acetyl-CoA + NADH"],
+                  correct: 2,
+                  explanation: "Yeast (and plants) perform alcoholic fermentation: glucose → ethanol + CO₂ (+ 2 ATP). This is the basis of bread-making and brewing."
+                },
+                {
+                  q: "The OVERALL equation for aerobic respiration is:",
+                  options: [
+                    "6CO₂ + 6H₂O + Light → C₆H₁₂O₆ + 6O₂",
+                    "C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + ATP",
+                    "ADP + Pᵢ → ATP + Energy",
+                    "2 Pyruvate → Ethanol + 2CO₂"
+                  ],
+                  correct: 1,
+                  explanation: "Aerobic respiration: Glucose + Oxygen → Carbon dioxide + Water + ATP. The reverse of photosynthesis (which produces glucose from CO₂ + H₂O)."
+                }
+              ],
+              unlockCode: "ESCAPE",
+              hint: "Master equation: C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + ATP. Yeast = ethanol + CO₂. Animals = lactate. Respiration runs 24/7 in all cells; photosynthesis only in light."
+            }
+          }
+        ]
+      }
+    ]
+  }
+];
+
+// =====================================================
+// GAME STATE
+// =====================================================
+let state = {
+  score: 0,
+  currentModule: 0,
+  currentRoomIndex: 0,
+  currentEquipmentId: null,
+  roomsCompleted: {}, // "moduleId_roomId" -> true
+  puzzlesCompleted: {}, // "moduleId_roomId_eqId" -> true
+  moduleCompleted: {} // moduleId -> true
+};
+
+// Load from localStorage
+function loadState() {
+  try {
+    const saved = localStorage.getItem('sciEscapeState');
+    if (saved) state = { ...state, ...JSON.parse(saved) };
+  } catch(e) {}
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('sciEscapeState', JSON.stringify(state));
+  } catch(e) {}
+}
+
+function resetProgress() {
+  if (!confirm('Reset all progress?')) return;
+  localStorage.removeItem('sciEscapeState');
+  location.reload();
+}
+
+// =====================================================
+// UI HELPERS
+// =====================================================
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + '-toast show';
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function showSuccess(icon, title, msg, code) {
+  document.getElementById('successIcon').textContent = icon;
+  document.getElementById('successTitle').textContent = title;
+  document.getElementById('successMsg').textContent = msg;
+  const codeEl = document.getElementById('successCode');
+  if (code) { codeEl.textContent = 'CODE: ' + code; codeEl.style.display='block'; }
+  else codeEl.style.display = 'none';
+  document.getElementById('successOverlay').classList.add('show');
+}
+
+function closeSuccess() {
+  document.getElementById('successOverlay').classList.remove('show');
+  advanceRoom();
+}
+
+function showModuleComplete(icon, title, msg) {
+  document.getElementById('mcBigIcon').textContent = icon;
+  document.getElementById('mcBigTitle').textContent = title;
+  document.getElementById('mcBigMsg').textContent = msg;
+  document.getElementById('moduleCompleteOverlay').classList.add('show');
+}
+
+function closeModuleComplete() {
+  document.getElementById('moduleCompleteOverlay').classList.remove('show');
+  goHome();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.getElementById('scoreHud').classList.toggle('visible', id !== 'title-screen');
+}
+
+function goHome() {
+  showScreen('title-screen');
+  renderModuleCards();
+}
+
+function addScore(pts) {
+  state.score += pts;
+  document.getElementById('scoreDisplay').textContent = state.score;
+  document.getElementById('footerScore').textContent = state.score;
+  saveState();
+}
+
+// =====================================================
+// TITLE SCREEN
+// =====================================================
+function renderModuleCards() {
+  const mc = document.getElementById('moduleCards');
+  mc.innerHTML = '';
+  MODULES.forEach((mod, i) => {
+    const totalRooms = mod.rooms.length;
+    const completedRooms = mod.rooms.filter(r => state.roomsCompleted[mod.id + '_' + r.id]).length;
+    const isCompleted = state.moduleCompleted[mod.id];
+    const isLocked = false;
+
+    const div = document.createElement('div');
+    div.className = 'module-card' + (isLocked ? ' locked' : '') + (isCompleted ? ' completed' : '');
+    div.innerHTML = `
+      <div class="m-status">${isCompleted ? '✓ DONE' : isLocked ? '🔒 LOCKED' : completedRooms + '/' + totalRooms}</div>
+      <div class="m-icon">${mod.icon}</div>
+      <div class="m-title">${mod.name}</div>
+      <div class="m-rooms">${totalRooms} rooms</div>
+    `;
+    if (!isLocked && totalRooms > 0) {
+      div.onclick = () => startModule(i);
+    }
+    mc.appendChild(div);
+  });
+}
+
+function startModule(moduleIndex) {
+  state.currentModule = moduleIndex;
+  // Find first incomplete room
+  const mod = MODULES[moduleIndex];
+  let startRoom = 0;
+  for (let i = 0; i < mod.rooms.length; i++) {
+    if (!state.roomsCompleted[moduleIndex + '_' + mod.rooms[i].id]) {
+      startRoom = i;
+      break;
+    }
+    startRoom = i; // If all done, show last
+  }
+  state.currentRoomIndex = startRoom;
+  state.currentEquipmentId = null;
+  showScreen('lab-screen');
+  renderRoom();
+}
+
+// =====================================================
+// ROOM RENDERING
+// =====================================================
+function renderRoom() {
+  const mod = MODULES[state.currentModule];
+  const room = mod.rooms[state.currentRoomIndex];
+  if (!room) return;
+
+  // Header
+  document.getElementById('labModuleName').textContent = mod.name.toUpperCase();
+  document.getElementById('bcModule').textContent = mod.name;
+  document.getElementById('bcRoom').textContent = room.name;
+  document.getElementById('roomCounter').textContent = `Room ${state.currentRoomIndex + 1}/${mod.rooms.length}`;
+
+  const pct = ((state.currentRoomIndex) / mod.rooms.length) * 100;
+  document.getElementById('progressBar').style.width = pct + '%';
+
+  document.getElementById('roomTitleOverlay').textContent = room.name;
+  document.getElementById('roomDescOverlay').textContent = room.desc;
+
+  // Equipment
+  renderEquipment(room);
+
+  // Reset puzzle panel
+  resetPuzzlePanel();
+}
+
+// SVG equipment icons
+const EQUIPMENT_SVGS = {
+  microscope: `<svg width="60" height="80" viewBox="0 0 60 80">
+    <rect x="20" y="60" width="20" height="12" rx="2" fill="#2a5090" stroke="#00cfff" stroke-width="1"/>
+    <rect x="15" y="68" width="30" height="4" rx="2" fill="#1a3a6a" stroke="#00cfff" stroke-width="1"/>
+    <rect x="27" y="20" width="6" height="42" rx="1" fill="#2a5090" stroke="#00cfff" stroke-width="1"/>
+    <circle cx="30" cy="18" r="8" fill="none" stroke="#00cfff" stroke-width="1.5"/>
+    <circle cx="30" cy="18" r="5" fill="#0a1628" stroke="#00cfff" stroke-width="1"/>
+    <rect x="23" y="45" width="14" height="8" rx="1" fill="#1a3a6a" stroke="#00cfff" stroke-width="1"/>
+    <line x1="30" y1="26" x2="30" y2="42" stroke="#00cfff" stroke-width="1"/>
+  </svg>`,
+
+  microscope2: `<svg width="60" height="80" viewBox="0 0 60 80">
+    <rect x="20" y="60" width="20" height="12" rx="2" fill="#3a2a70" stroke="#bf5fff" stroke-width="1"/>
+    <rect x="15" y="68" width="30" height="4" rx="2" fill="#2a1a5a" stroke="#bf5fff" stroke-width="1"/>
+    <rect x="27" y="20" width="6" height="42" rx="1" fill="#3a2a70" stroke="#bf5fff" stroke-width="1"/>
+    <circle cx="30" cy="18" r="8" fill="none" stroke="#bf5fff" stroke-width="1.5"/>
+    <circle cx="30" cy="18" r="5" fill="#0a0628" stroke="#bf5fff" stroke-width="1"/>
+    <rect x="23" y="45" width="14" height="8" rx="1" fill="#2a1a5a" stroke="#bf5fff" stroke-width="1"/>
+    <line x1="30" y1="26" x2="30" y2="42" stroke="#bf5fff" stroke-width="1"/>
+  </svg>`,
+
+  testtube: `<svg width="40" height="80" viewBox="0 0 40 80">
+    <rect x="12" y="5" width="16" height="55" rx="8" fill="rgba(0,207,255,0.15)" stroke="#00cfff" stroke-width="1.5"/>
+    <ellipse cx="20" cy="5" rx="8" ry="3" fill="#2a5090" stroke="#00cfff" stroke-width="1"/>
+    <ellipse cx="20" cy="45" rx="7" ry="3" fill="rgba(0,255,136,0.3)"/>
+    <rect x="13" y="5" width="14" height="3" rx="1" fill="#2a5090"/>
+  </svg>`,
+
+  beaker: `<svg width="60" height="70" viewBox="0 0 60 70">
+    <path d="M15,10 L15,40 Q15,60 30,60 Q45,60 45,40 L45,10 Z" fill="rgba(0,207,255,0.1)" stroke="#00cfff" stroke-width="1.5"/>
+    <rect x="12" y="7" width="36" height="5" rx="2" fill="#2a5090" stroke="#00cfff" stroke-width="1"/>
+    <path d="M15,38 Q22,32 30,36 Q38,40 45,34" fill="none" stroke="rgba(0,255,136,0.5)" stroke-width="2"/>
+  </svg>`,
+
+  beaker2: `<svg width="60" height="70" viewBox="0 0 60 70">
+    <path d="M15,10 L15,40 Q15,60 30,60 Q45,60 45,40 L45,10 Z" fill="rgba(191,95,255,0.1)" stroke="#bf5fff" stroke-width="1.5"/>
+    <rect x="12" y="7" width="36" height="5" rx="2" fill="#3a2a70" stroke="#bf5fff" stroke-width="1"/>
+    <path d="M15,38 Q22,32 30,36 Q38,40 45,34" fill="none" stroke="rgba(191,95,255,0.5)" stroke-width="2"/>
+  </svg>`,
+
+  flask: `<svg width="60" height="75" viewBox="0 0 60 75">
+    <path d="M22,5 L22,30 L8,58 Q5,65 12,68 L48,68 Q55,65 52,58 L38,30 L38,5 Z" fill="rgba(0,207,255,0.08)" stroke="#00cfff" stroke-width="1.5"/>
+    <rect x="18" y="3" width="24" height="5" rx="2" fill="#2a5090" stroke="#00cfff" stroke-width="1"/>
+    <ellipse cx="30" cy="56" rx="14" ry="5" fill="rgba(0,255,136,0.2)"/>
+  </svg>`,
+
+  rack: `<svg width="70" height="70" viewBox="0 0 70 70">
+    <rect x="5" y="50" width="60" height="5" rx="2" fill="#2a5090" stroke="#bf5fff" stroke-width="1"/>
+    <rect x="5" y="60" width="60" height="5" rx="2" fill="#2a5090" stroke="#bf5fff" stroke-width="1"/>
+    <rect x="10" y="10" width="8" height="45" rx="4" fill="rgba(191,95,255,0.15)" stroke="#bf5fff" stroke-width="1"/>
+    <rect x="25" y="15" width="8" height="40" rx="4" fill="rgba(191,95,255,0.15)" stroke="#bf5fff" stroke-width="1"/>
+    <rect x="40" y="12" width="8" height="43" rx="4" fill="rgba(191,95,255,0.15)" stroke="#bf5fff" stroke-width="1"/>
+    <rect x="55" y="18" width="8" height="37" rx="4" fill="rgba(191,95,255,0.15)" stroke="#bf5fff" stroke-width="1"/>
+  </svg>`,
+
+  petri: `<svg width="70" height="40" viewBox="0 0 70 40">
+    <ellipse cx="35" cy="25" rx="30" ry="12" fill="rgba(0,255,136,0.1)" stroke="#00ff88" stroke-width="1.5"/>
+    <ellipse cx="35" cy="22" rx="28" ry="10" fill="rgba(0,255,136,0.05)" stroke="#00ff88" stroke-width="1"/>
+    <ellipse cx="35" cy="23" rx="15" ry="5" fill="rgba(0,255,136,0.15)"/>
+  </svg>`,
+
+  magnify: `<svg width="60" height="70" viewBox="0 0 60 70">
+    <circle cx="28" cy="28" r="18" fill="rgba(0,255,136,0.06)" stroke="#00ff88" stroke-width="2"/>
+    <circle cx="28" cy="28" r="13" fill="rgba(0,207,255,0.08)" stroke="#00ff88" stroke-width="1"/>
+    <line x1="41" y1="41" x2="54" y2="58" stroke="#00ff88" stroke-width="3" stroke-linecap="round"/>
+    <line x1="39" y1="43" x2="52" y2="60" stroke="#1a5a3a" stroke-width="5" stroke-linecap="round"/>
+    <line x1="41" y1="41" x2="54" y2="58" stroke="#00ff88" stroke-width="2.5" stroke-linecap="round"/>
+  </svg>`,
+
+  centrifuge: `<svg width="70" height="70" viewBox="0 0 70 70">
+    <circle cx="35" cy="35" r="28" fill="rgba(0,255,136,0.06)" stroke="#00ff88" stroke-width="1.5"/>
+    <circle cx="35" cy="35" r="18" fill="rgba(0,255,136,0.04)" stroke="#00ff88" stroke-width="1"/>
+    <circle cx="35" cy="35" r="6" fill="#0a2018" stroke="#00ff88" stroke-width="1.5"/>
+    <line x1="35" y1="17" x2="35" y2="29" stroke="#00ff88" stroke-width="2"/>
+    <line x1="35" y1="41" x2="35" y2="53" stroke="#00ff88" stroke-width="2"/>
+    <line x1="17" y1="35" x2="29" y2="35" stroke="#00ff88" stroke-width="2"/>
+    <line x1="41" y1="35" x2="53" y2="35" stroke="#00ff88" stroke-width="2"/>
+  </svg>`,
+
+  gel: `<svg width="80" height="60" viewBox="0 0 80 60">
+    <rect x="5" y="5" width="70" height="50" rx="4" fill="rgba(0,255,136,0.06)" stroke="#00ff88" stroke-width="1.5"/>
+    <rect x="10" y="10" width="60" height="40" rx="2" fill="rgba(0,207,255,0.05)" stroke="#00ff88" stroke-width="1"/>
+    <rect x="15" y="15" width="4" height="28" rx="1" fill="rgba(0,255,136,0.4)"/>
+    <rect x="24" y="15" width="4" height="20" rx="1" fill="rgba(0,255,136,0.3)"/>
+    <rect x="33" y="15" width="4" height="24" rx="1" fill="rgba(0,255,136,0.35)"/>
+    <rect x="42" y="15" width="4" height="15" rx="1" fill="rgba(0,255,136,0.25)"/>
+    <rect x="51" y="15" width="4" height="30" rx="1" fill="rgba(0,255,136,0.45)"/>
+    <rect x="60" y="15" width="4" height="18" rx="1" fill="rgba(0,255,136,0.2)"/>
+  </svg>`,
+
+  bunsen: `<svg width="50" height="80" viewBox="0 0 50 80">
+    <rect x="18" y="55" width="14" height="20" rx="2" fill="#2a3a50" stroke="#00ff88" stroke-width="1.5"/>
+    <rect x="15" y="70" width="20" height="5" rx="2" fill="#1a2a40" stroke="#00ff88" stroke-width="1"/>
+    <ellipse cx="25" cy="55" rx="7" ry="3" fill="#2a3a50" stroke="#00ff88" stroke-width="1"/>
+    <path d="M22,55 Q18,40 20,25 Q22,15 25,10 Q28,15 30,25 Q32,40 28,55 Z" fill="rgba(255,149,0,0.3)" stroke="rgba(255,149,0,0.6)" stroke-width="1"/>
+    <path d="M23,50 Q20,38 22,28 Q24,20 25,15 Q26,20 28,28 Q30,38 27,50 Z" fill="rgba(255,200,0,0.4)"/>
+  </svg>`,
+
+  beaker_atp: `<svg width="60" height="70" viewBox="0 0 60 70">
+    <path d="M15,10 L15,40 Q15,60 30,60 Q45,60 45,40 L45,10 Z" fill="rgba(255,230,0,0.12)" stroke="#ffe600" stroke-width="1.5"/>
+    <rect x="12" y="7" width="36" height="5" rx="2" fill="#3a3010" stroke="#ffe600" stroke-width="1"/>
+    <text x="30" y="45" text-anchor="middle" font-size="11" fill="#ffe600" font-family="Share Tech Mono" font-weight="bold">ATP</text>
+    <path d="M15,38 Q22,32 30,36 Q38,40 45,34" fill="none" stroke="rgba(255,230,0,0.5)" stroke-width="2"/>
+  </svg>`,
+
+  flask_photo: `<svg width="60" height="75" viewBox="0 0 60 75">
+    <path d="M22,5 L22,30 L8,58 Q5,65 12,68 L48,68 Q55,65 52,58 L38,30 L38,5 Z" fill="rgba(0,255,136,0.1)" stroke="#00ff88" stroke-width="1.5"/>
+    <rect x="18" y="3" width="24" height="5" rx="2" fill="#0a2018" stroke="#00ff88" stroke-width="1"/>
+    <ellipse cx="30" cy="56" rx="14" ry="5" fill="rgba(0,255,136,0.25)"/>
+    <text x="30" y="58" text-anchor="middle" font-size="8" fill="#00ff88" font-family="Share Tech Mono">CO₂</text>
+  </svg>`,
+
+  testtube_photo: `<svg width="40" height="80" viewBox="0 0 40 80">
+    <rect x="12" y="5" width="16" height="55" rx="8" fill="rgba(0,255,136,0.12)" stroke="#00ff88" stroke-width="1.5"/>
+    <ellipse cx="20" cy="5" rx="8" ry="3" fill="#0a2018" stroke="#00ff88" stroke-width="1"/>
+    <ellipse cx="20" cy="48" rx="6" ry="3" fill="rgba(0,207,255,0.35)"/>
+    <rect x="13" y="5" width="14" height="3" rx="1" fill="#0a2018"/>
+  </svg>`,
+
+  centrifuge_resp: `<svg width="70" height="70" viewBox="0 0 70 70">
+    <circle cx="35" cy="35" r="28" fill="rgba(255,149,0,0.07)" stroke="#ff9500" stroke-width="1.5"/>
+    <circle cx="35" cy="35" r="18" fill="rgba(255,149,0,0.04)" stroke="#ff9500" stroke-width="1"/>
+    <circle cx="35" cy="35" r="6" fill="#1a0a00" stroke="#ff9500" stroke-width="1.5"/>
+    <line x1="35" y1="17" x2="35" y2="29" stroke="#ff9500" stroke-width="2"/>
+    <line x1="35" y1="41" x2="35" y2="53" stroke="#ff9500" stroke-width="2"/>
+    <line x1="17" y1="35" x2="29" y2="35" stroke="#ff9500" stroke-width="2"/>
+    <line x1="41" y1="35" x2="53" y2="35" stroke="#ff9500" stroke-width="2"/>
+  </svg>`,
+
+  microscope_resp: `<svg width="60" height="80" viewBox="0 0 60 80">
+    <rect x="20" y="60" width="20" height="12" rx="2" fill="#302010" stroke="#ff9500" stroke-width="1"/>
+    <rect x="15" y="68" width="30" height="4" rx="2" fill="#201008" stroke="#ff9500" stroke-width="1"/>
+    <rect x="27" y="20" width="6" height="42" rx="1" fill="#302010" stroke="#ff9500" stroke-width="1"/>
+    <circle cx="30" cy="18" r="8" fill="none" stroke="#ff9500" stroke-width="1.5"/>
+    <circle cx="30" cy="18" r="5" fill="#100800" stroke="#ff9500" stroke-width="1"/>
+    <rect x="23" y="45" width="14" height="8" rx="1" fill="#201008" stroke="#ff9500" stroke-width="1"/>
+    <line x1="30" y1="26" x2="30" y2="42" stroke="#ff9500" stroke-width="1"/>
+  </svg>`,
+
+  bunsen_anaerobic: `<svg width="50" height="80" viewBox="0 0 50 80">
+    <rect x="18" y="55" width="14" height="20" rx="2" fill="#3a2010" stroke="#ff9500" stroke-width="1.5"/>
+    <rect x="15" y="70" width="20" height="5" rx="2" fill="#2a1008" stroke="#ff9500" stroke-width="1"/>
+    <ellipse cx="25" cy="55" rx="7" ry="3" fill="#3a2010" stroke="#ff9500" stroke-width="1"/>
+    <path d="M22,55 Q18,40 20,25 Q22,15 25,10 Q28,15 30,25 Q32,40 28,55 Z" fill="rgba(255,149,0,0.35)" stroke="rgba(255,149,0,0.7)" stroke-width="1"/>
+    <path d="M23,50 Q20,38 22,28 Q24,20 25,15 Q26,20 28,28 Q30,38 27,50 Z" fill="rgba(255,80,0,0.4)"/>
+  </svg>`,
+
+  gel_photo: `<svg width="80" height="60" viewBox="0 0 80 60">
+    <rect x="5" y="5" width="70" height="50" rx="4" fill="rgba(255,230,0,0.07)" stroke="#ffe600" stroke-width="1.5"/>
+    <rect x="10" y="10" width="60" height="40" rx="2" fill="rgba(255,149,0,0.04)" stroke="#ffe600" stroke-width="1"/>
+    <rect x="15" y="15" width="4" height="28" rx="1" fill="rgba(255,230,0,0.5)"/>
+    <rect x="24" y="15" width="4" height="20" rx="1" fill="rgba(255,149,0,0.4)"/>
+    <rect x="33" y="15" width="4" height="24" rx="1" fill="rgba(255,230,0,0.45)"/>
+    <rect x="42" y="15" width="4" height="15" rx="1" fill="rgba(255,149,0,0.3)"/>
+    <rect x="51" y="15" width="4" height="30" rx="1" fill="rgba(255,230,0,0.55)"/>
+    <rect x="60" y="15" width="4" height="18" rx="1" fill="rgba(255,149,0,0.25)"/>
+  </svg>`
+};
+
+function renderEquipment(room) {
+  const container = document.getElementById('equipmentContainer');
+  container.innerHTML = '';
+
+  room.equipment.forEach(eq => {
+    const key = state.currentModule + '_' + room.id + '_' + eq.id;
+    const isCompleted = state.puzzlesCompleted[key];
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'equipment' + (isCompleted ? ' completed' : '');
+    wrapper.style.left = eq.x + 'px';
+    wrapper.style.bottom = '80px';
+    wrapper.dataset.eqId = eq.id;
+
+    wrapper.innerHTML = `
+      <div class="eq-tooltip">${eq.tooltip}</div>
+      ${EQUIPMENT_SVGS[eq.id] || ''}
+      <div class="eq-label">${eq.label}</div>
+      <div class="eq-checkmark">✓</div>
+    `;
+
+    wrapper.onclick = () => activateEquipment(eq.id);
+    container.appendChild(wrapper);
+  });
+}
+
+function activateEquipment(eqId) {
+  // Deactivate all
+  document.querySelectorAll('.equipment').forEach(e => e.classList.remove('active'));
+  // Activate clicked
+  const el = document.querySelector(`[data-eq-id="${eqId}"]`);
+  if (el) el.classList.add('active');
+
+  state.currentEquipmentId = eqId;
+  const mod = MODULES[state.currentModule];
+  const room = mod.rooms[state.currentRoomIndex];
+  const eq = room.equipment.find(e => e.id === eqId);
+  if (eq) renderPuzzle(eq.puzzle, eqId, room);
+}
+
+// =====================================================
+// PUZZLE RENDERING
+// =====================================================
+let puzzleState = {}; // current puzzle state
+
+function resetPuzzlePanel() {
+  document.getElementById('puzzleIdle').style.display = 'flex';
+  document.getElementById('puzzleContentArea').innerHTML = '';
+  document.getElementById('puzzleTypeBadge').textContent = 'PUZZLE';
+  document.getElementById('puzzleTitleDisplay').textContent = 'Select equipment to begin';
+  document.getElementById('hintBtn').style.display = 'none';
+  document.getElementById('checkBtn').style.display = 'none';
+  puzzleState = {};
+}
+
+function renderPuzzle(puzzle, eqId, room) {
+  const key = state.currentModule + '_' + room.id + '_' + eqId;
+  const isCompleted = state.puzzlesCompleted[key];
+
+  document.getElementById('puzzleIdle').style.display = 'none';
+  document.getElementById('puzzleTypeBadge').textContent = puzzle.badge || puzzle.type.toUpperCase();
+  document.getElementById('puzzleTitleDisplay').textContent = puzzle.title;
+  document.getElementById('hintBtn').style.display = 'inline-block';
+
+  const area = document.getElementById('puzzleContentArea');
+  area.innerHTML = '';
+
+  if (isCompleted) {
+    area.innerHTML = `<div class="puzzle-idle"><span class="idle-icon">✅</span><p>Puzzle completed! Room progress saved.</p></div>`;
+    document.getElementById('hintBtn').style.display = 'none';
+    document.getElementById('checkBtn').style.display = 'none';
+    return;
+  }
+
+  puzzleState = { puzzle, eqId, room, key };
+
+  if (puzzle.type === 'multiple_choice') renderMC(puzzle, area);
+  else if (puzzle.type === 'code') renderCode(puzzle, area);
+  else if (puzzle.type === 'clock') renderClock(puzzle, area);
+  else if (puzzle.type === 'yarn') renderYarn(puzzle, area);
+}
+
+// ---- MULTIPLE CHOICE ----
+function renderMC(puzzle, area) {
+  puzzleState.answers = new Array(puzzle.questions.length).fill(null);
+  puzzleState.correct = new Array(puzzle.questions.length).fill(false);
+
+  puzzle.questions.forEach((qdata, qi) => {
+    const div = document.createElement('div');
+    div.className = 'mc-question';
+    div.innerHTML = `<p>${qi + 1}. ${qdata.q}</p>
+      <div class="mc-options" id="mc-opts-${qi}">
+        ${qdata.options.map((opt, oi) => `<button class="mc-opt" onclick="selectMC(${qi},${oi})">${String.fromCharCode(65+oi)}. ${opt}</button>`).join('')}
+      </div>
+      <div class="mc-feedback" id="mc-fb-${qi}"></div>`;
+    area.appendChild(div);
+  });
+
+  document.getElementById('checkBtn').style.display = 'inline-block';
+}
+
+function selectMC(qi, oi) {
+  const optsDiv = document.getElementById(`mc-opts-${qi}`);
+  if (!optsDiv) return;
+  const btns = optsDiv.querySelectorAll('.mc-opt');
+  // Only allow selection if not yet answered
+  if (puzzleState.answers[qi] !== null) return;
+  btns.forEach(b => b.classList.remove('selected'));
+  btns[oi].classList.add('selected');
+  puzzleState.answers[qi] = oi;
+}
+
+function checkMCAnswers() {
+  const puzzle = puzzleState.puzzle;
+  let allCorrect = true;
+  let anySelected = false;
+
+  puzzle.questions.forEach((qdata, qi) => {
+    const selected = puzzleState.answers[qi];
+    if (selected === null) { allCorrect = false; return; }
+    anySelected = true;
+
+    const optsDiv = document.getElementById(`mc-opts-${qi}`);
+    const fb = document.getElementById(`mc-fb-${qi}`);
+    const btns = optsDiv.querySelectorAll('.mc-opt');
+
+    btns.forEach(b => { b.classList.add('disabled'); b.onclick = null; });
+
+    if (selected === qdata.correct) {
+      btns[selected].classList.add('correct');
+      fb.className = 'mc-feedback ok';
+      fb.textContent = '✓ ' + qdata.explanation;
+      puzzleState.correct[qi] = true;
+      addScore(10);
+    } else {
+      btns[selected].classList.add('wrong');
+      btns[qdata.correct].classList.add('correct');
+      fb.className = 'mc-feedback err';
+      fb.textContent = '✗ ' + qdata.explanation;
+      puzzleState.correct[qi] = false;
+      allCorrect = false;
+    }
+  });
+
+  if (!anySelected) { showToast('Please select answers first!', 'wrong'); return; }
+
+  const allDone = puzzle.questions.every((_, qi) => puzzleState.answers[qi] !== null);
+  if (allDone) {
+    const allRight = puzzleState.correct.every(Boolean);
+    if (allRight) {
+      setTimeout(() => completePuzzle(puzzle.unlockCode || 'DONE', puzzle.unlockCode), 1000);
+    } else {
+      showToast('Some answers were wrong. Review and try again!', 'wrong');
+      // Reset wrong ones for retry
+      setTimeout(() => {
+        puzzle.questions.forEach((qdata, qi) => {
+          if (!puzzleState.correct[qi]) {
+            puzzleState.answers[qi] = null;
+            const optsDiv = document.getElementById(`mc-opts-${qi}`);
+            if (!optsDiv) return;
+            const btns = optsDiv.querySelectorAll('.mc-opt');
+            btns.forEach((b, oi) => {
+              b.classList.remove('correct','wrong','selected','disabled');
+              b.onclick = () => selectMC(qi, oi);
+            });
+            const fb = document.getElementById(`mc-fb-${qi}`);
+            if (fb) fb.textContent = '';
+          }
+        });
+      }, 2000);
+    }
+  }
+}
+
+// ---- CODE PUZZLE ----
+function renderCode(puzzle, area) {
+  puzzleState.wordAnswers = new Array(puzzle.display_clues.length).fill('');
+  puzzleState.wordCorrect = new Array(puzzle.display_clues.length).fill(false);
+
+  const cluesHtml = puzzle.display_clues.map((c, i) =>
+    `<div class="code-clue" id="code-clue-${i}">
+      <strong>Clue ${i+1}:</strong> ${c.label}
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+        <input type="text"
+          id="word-input-${i}"
+          class="code-word-input"
+          placeholder="Type your answer…"
+          oninput="this.value=this.value.toUpperCase()"
+          onkeydown="if(event.key==='Enter')checkWordClue(${i})"
+          style="background:rgba(0,0,0,0.4);border:1px solid var(--panel-border);border-radius:6px;padding:8px 12px;color:var(--neon-green);font-family:'Share Tech Mono',monospace;font-size:14px;letter-spacing:3px;text-transform:uppercase;outline:none;flex:1;transition:border-color 0.2s;"/>
+        <button class="btn-secondary" style="padding:8px 14px;font-size:12px;" onclick="checkWordClue(${i})">CHECK</button>
+        <span id="word-status-${i}" style="font-size:18px;min-width:22px;"></span>
+      </div>
+      <div id="word-fb-${i}" style="font-size:11px;font-family:'Share Tech Mono',monospace;margin-top:4px;min-height:14px;color:var(--dim);"></div>
+    </div>`
+  ).join('');
+
+  area.innerHTML = `
+    <p style="font-size:13px;color:var(--dim);margin-bottom:12px;font-family:'Share Tech Mono',monospace;">
+      Answer each clue by typing the full word. Then use the <strong style="color:var(--neon-yellow)">first letter</strong> of each correct answer to form the secret code below.
+    </p>
+    ${cluesHtml}
+    <div style="background:rgba(0,207,255,0.05);border:1px solid var(--panel-border);border-radius:10px;padding:14px 18px;margin-top:16px;">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--dim);margin-bottom:8px;letter-spacing:1px;">SECRET CODE (first letters of your answers):</div>
+      <div id="derived-code-display" style="display:flex;gap:8px;margin-bottom:12px;">
+        ${puzzle.display_clues.map((_, i) =>
+          `<div id="code-letter-${i}" style="width:36px;height:42px;border:2px solid var(--panel-border);border-radius:6px;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:18px;color:var(--dim);background:rgba(0,0,0,0.3);transition:all 0.3s;">?</div>`
+        ).join('')}
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input class="code-input" id="codeInput" maxlength="${puzzle.code.length}" placeholder="${'_'.repeat(puzzle.code.length)}"
+          oninput="this.value=this.value.toUpperCase()" onkeydown="if(event.key==='Enter')checkCode()"
+          style="max-width:220px;" readonly/>
+        <button class="btn-secondary" onclick="checkCode()">UNLOCK ▶</button>
+      </div>
+    </div>
+    <div class="hint-box" id="hintBox">${puzzle.hint}</div>
+  `;
+  document.getElementById('checkBtn').style.display = 'none';
+}
+
+function checkWordClue(i) {
+  const puzzle = puzzleState.puzzle;
+  const clue = puzzle.display_clues[i];
+  const input = document.getElementById(`word-input-${i}`);
+  const status = document.getElementById(`word-status-${i}`);
+  const fb = document.getElementById(`word-fb-${i}`);
+  const clueDiv = document.getElementById(`code-clue-${i}`);
+  if (!input) return;
+
+  const val = input.value.toUpperCase().trim();
+  const correct = (clue.answer_word || '').toUpperCase().trim();
+
+  if (val === correct) {
+    input.style.borderColor = 'var(--neon-green)';
+    input.readOnly = true;
+    status.textContent = '✅';
+    fb.style.color = 'var(--neon-green)';
+    fb.textContent = '✓ Correct!';
+    puzzleState.wordCorrect[i] = true;
+    puzzleState.wordAnswers[i] = val;
+    addScore(5);
+
+    // Update the derived code letter tile
+    const letterTile = document.getElementById(`code-letter-${i}`);
+    if (letterTile) {
+      letterTile.textContent = val[0];
+      letterTile.style.borderColor = 'var(--neon-green)';
+      letterTile.style.color = 'var(--neon-green)';
+      letterTile.style.background = 'rgba(0,255,136,0.1)';
+    }
+
+    // Auto-fill the code input from confirmed letters
+    updateDerivedCodeInput(puzzle);
+  } else {
+    input.style.borderColor = 'var(--neon-red)';
+    status.textContent = '❌';
+    fb.style.color = 'var(--neon-red)';
+    fb.textContent = val.length === 0 ? 'Please type an answer.' : 'Not quite — try again!';
+    setTimeout(() => {
+      input.style.borderColor = 'var(--panel-border)';
+      status.textContent = '';
+      fb.textContent = '';
+    }, 1500);
+  }
+}
+
+function updateDerivedCodeInput(puzzle) {
+  const codeInput = document.getElementById('codeInput');
+  if (!codeInput) return;
+  let derived = '';
+  puzzleState.wordCorrect.forEach((ok, i) => {
+    if (ok && puzzleState.wordAnswers[i]) derived += puzzleState.wordAnswers[i][0];
+    else derived += '';
+  });
+  codeInput.value = derived;
+}
+
+function checkCode() {
+  const puzzle = puzzleState.puzzle;
+  const input = document.getElementById('codeInput');
+  if (!input) return;
+
+  // Check all words answered first
+  const unanswered = puzzleState.wordCorrect.filter(v => !v).length;
+  if (unanswered > 0) {
+    showToast(`Answer all ${puzzle.display_clues.length} clues correctly first!`, 'wrong');
+    return;
+  }
+
+  const val = input.value.toUpperCase().trim();
+  if (val === puzzle.code.toUpperCase()) {
+    input.classList.add('correct');
+    addScore(10);
+    setTimeout(() => completePuzzle(puzzle.code, puzzle.unlockMsg || 'Code cracked!'), 500);
+  } else {
+    input.classList.add('wrong');
+    showToast('The code from your answers is wrong. Check your word answers!', 'wrong');
+    setTimeout(() => input.classList.remove('wrong'), 1000);
+  }
+}
+
+// ---- CLOCK PUZZLE ----
+function renderClock(puzzle, area) {
+  puzzleState.clockAnswers = new Array(puzzle.questions.length).fill(null);
+  puzzleState.clockCorrect = new Array(puzzle.questions.length).fill(false);
+
+  let html = `<p style="font-size:12px;color:var(--dim);margin-bottom:16px;font-family:'Share Tech Mono',monospace;">${puzzle.intro}</p>
+    <div class="clock-wrapper">
+    <div class="clock-container">
+      <svg id="clock-svg" width="160" height="160" viewBox="0 0 160 160">
+        <circle cx="80" cy="80" r="72" fill="#0a1628" stroke="#00cfff" stroke-width="2"/>
+        <circle cx="80" cy="80" r="65" fill="none" stroke="rgba(0,207,255,0.2)" stroke-width="1"/>
+        ${[...Array(12)].map((_,i) => {
+          const angle = (i * 30 - 90) * Math.PI / 180;
+          const r1 = 58, r2 = 65;
+          const x1 = 80 + r1 * Math.cos(angle), y1 = 80 + r1 * Math.sin(angle);
+          const x2 = 80 + r2 * Math.cos(angle), y2 = 80 + r2 * Math.sin(angle);
+          return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#00cfff" stroke-width="${i%3===0?2:1}" opacity="0.5"/>`;
+        }).join('')}
+        ${[...Array(12)].map((_,i) => {
+          const angle = (i * 30 - 90) * Math.PI / 180;
+          const r = 50;
+          const x = 80 + r * Math.cos(angle), y = 80 + r * Math.sin(angle);
+          return `<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" font-size="10" fill="rgba(0,207,255,0.7)" font-family="Share Tech Mono">${i===0?12:i}</text>`;
+        }).join('')}
+        <line id="clock-hour" x1="80" y1="80" x2="80" y2="40" stroke="white" stroke-width="4" stroke-linecap="round"/>
+        <line id="clock-min" x1="80" y1="80" x2="80" y2="25" stroke="#00cfff" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="80" cy="80" r="4" fill="#00cfff"/>
+      </svg>
+    </div>
+    <div class="clock-questions">`;
+
+  puzzle.questions.forEach((qdata, qi) => {
+    html += `<div class="clock-q" id="clock-q-${qi}">
+      <p><strong>${qdata.label}:</strong> ${qdata.q}</p>
+      <div class="clock-selector">
+        ${qdata.options.map((opt, oi) =>
+          `<button class="clock-time-btn" onclick="selectClockAnswer(${qi},${oi},'${opt}')">${opt}</button>`
+        ).join('')}
+      </div>
+      <div class="mc-feedback" id="clock-fb-${qi}" style="margin-top:6px;min-height:16px;font-family:'Share Tech Mono',monospace;font-size:11px;"></div>
+    </div>`;
+  });
+
+  html += `</div></div>`;
+  area.innerHTML = html;
+  document.getElementById('checkBtn').style.display = 'inline-block';
+
+  updateClock(12, 0);
+}
+
+function updateClock(hour, minute) {
+  const hourAngle = (hour % 12) * 30 - 90;
+  const minAngle = minute * 6 - 90;
+  const hr = document.getElementById('clock-hour');
+  const mn = document.getElementById('clock-min');
+  if (!hr || !mn) return;
+  const toXY = (angle, r) => ({
+    x: 80 + r * Math.cos(angle * Math.PI / 180),
+    y: 80 + r * Math.sin(angle * Math.PI / 180)
+  });
+  const hp = toXY(hourAngle, 35);
+  const mp = toXY(minAngle, 55);
+  hr.setAttribute('x2', hp.x.toFixed(1));
+  hr.setAttribute('y2', hp.y.toFixed(1));
+  mn.setAttribute('x2', mp.x.toFixed(1));
+  mn.setAttribute('y2', mp.y.toFixed(1));
+}
+
+function selectClockAnswer(qi, oi, val) {
+  const puzzle = puzzleState.puzzle;
+  if (puzzleState.clockAnswers[qi] !== null && puzzleState.clockCorrect[qi]) return;
+
+  const qDiv = document.getElementById(`clock-q-${qi}`);
+  const btns = qDiv.querySelectorAll('.clock-time-btn');
+  btns.forEach(b => b.classList.remove('selected'));
+  btns[oi].classList.add('selected');
+  puzzleState.clockAnswers[qi] = oi;
+
+  // Animate clock
+  const hour = (oi + 1) % 12 || 12;
+  updateClock(hour, 0);
+}
+
+function checkClockAnswers() {
+  const puzzle = puzzleState.puzzle;
+  let allCorrect = true;
+
+  puzzle.questions.forEach((qdata, qi) => {
+    const selected = puzzleState.clockAnswers[qi];
+    if (selected === null) { allCorrect = false; return; }
+    const fb = document.getElementById(`clock-fb-${qi}`);
+    const qDiv = document.getElementById(`clock-q-${qi}`);
+    const btns = qDiv.querySelectorAll('.clock-time-btn');
+
+    if (selected === qdata.correct) {
+      btns[selected].classList.add('correct');
+      puzzleState.clockCorrect[qi] = true;
+      fb.className = 'mc-feedback ok';
+      fb.textContent = '✓ ' + qdata.explanation;
+      addScore(10);
+    } else {
+      btns[selected].classList.add('wrong');
+      btns[qdata.correct].classList.add('correct');
+      puzzleState.clockCorrect[qi] = false;
+      fb.className = 'mc-feedback err';
+      fb.textContent = '✗ ' + qdata.explanation;
+      allCorrect = false;
+    }
+    btns.forEach(b => { b.style.pointerEvents = 'none'; });
+  });
+
+  const allAnswered = puzzleState.clockAnswers.every(a => a !== null);
+  if (!allAnswered) { showToast('Answer all clock questions first!', 'wrong'); return; }
+
+  if (puzzleState.clockCorrect.every(Boolean)) {
+    setTimeout(() => completePuzzle('🕐', 'Clock set correctly!'), 800);
+  } else {
+    showToast('Some answers were wrong. Check the explanations!', 'wrong');
+    // Reset wrong ones
+    setTimeout(() => {
+      puzzle.questions.forEach((qdata, qi) => {
+        if (!puzzleState.clockCorrect[qi]) {
+          puzzleState.clockAnswers[qi] = null;
+          const qDiv = document.getElementById(`clock-q-${qi}`);
+          const btns = qDiv.querySelectorAll('.clock-time-btn');
+          btns.forEach(b => {
+            b.classList.remove('correct','wrong','selected');
+            b.style.pointerEvents = 'auto';
+          });
+          const fb = document.getElementById(`clock-fb-${qi}`);
+          if (fb) fb.textContent = '';
+        }
+      });
+    }, 2000);
+  }
+}
+
+// ---- YARN PUZZLE ----
+function renderYarn(puzzle, area) {
+  puzzleState.yarnSelected = null; // { side, index }
+  puzzleState.yarnMatched = new Set();
+  puzzleState.yarnCorrectMatches = 0;
+
+  // Shuffle right side
+  const shuffled = [...puzzle.pairs.map((p, i) => ({ text: p.right, correctIndex: i }))];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  puzzleState.yarnShuffled = shuffled;
+
+  const div = document.createElement('div');
+  div.className = 'yarn-container';
+  div.id = 'yarnContainer';
+  div.innerHTML = `
+    <p style="font-size:12px;color:var(--dim);margin-bottom:12px;font-family:'Share Tech Mono',monospace;">${puzzle.instruction}</p>
+    <div style="position:relative;">
+      <svg class="yarn-svg-overlay" id="yarnSvg" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;"></svg>
+      <div class="yarn-columns">
+        <div class="yarn-col">
+          <div class="yarn-col-title">🔵 ORGANELLE / CELL</div>
+          ${puzzle.pairs.map((p, i) =>
+            `<div class="yarn-item left" id="yarn-L-${i}" onclick="yarnClick('L',${i})">${p.left}</div>`
+          ).join('')}
+        </div>
+        <div class="yarn-col">
+          <div class="yarn-col-title">🟣 FUNCTION / DESCRIPTION</div>
+          ${shuffled.map((p, i) =>
+            `<div class="yarn-item right" id="yarn-R-${i}" onclick="yarnClick('R',${i})">${p.text}</div>`
+          ).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="hint-box" id="hintBox" style="margin-top:12px;">${puzzle.hint}</div>
+  `;
+  area.appendChild(div);
+  document.getElementById('checkBtn').style.display = 'none';
+  document.getElementById('hintBtn').style.display = 'inline-block';
+}
+
+function yarnClick(side, index) {
+  const key = side + '_' + index;
+  if (puzzleState.yarnMatched.has(key)) return;
+
+  const el = document.getElementById(`yarn-${side}-${index}`);
+
+  if (!puzzleState.yarnSelected) {
+    // First selection
+    puzzleState.yarnSelected = { side, index };
+    el.classList.add('selected');
+  } else {
+    const prev = puzzleState.yarnSelected;
+
+    if (prev.side === side) {
+      // Same side: deselect previous, select new
+      document.getElementById(`yarn-${prev.side}-${prev.index}`).classList.remove('selected');
+      puzzleState.yarnSelected = { side, index };
+      el.classList.add('selected');
+      return;
+    }
+
+    // Different sides: check match
+    const leftIndex = side === 'L' ? index : prev.index;
+    const rightIndex = side === 'R' ? index : prev.index;
+
+    const rightItem = puzzleState.yarnShuffled[rightIndex];
+    const isCorrect = rightItem.correctIndex === leftIndex;
+
+    const leftEl = document.getElementById(`yarn-L-${leftIndex}`);
+    const rightEl = document.getElementById(`yarn-R-${rightIndex}`);
+
+    leftEl.classList.remove('selected');
+    rightEl.classList.remove('selected');
+
+    if (isCorrect) {
+      leftEl.classList.add('matched');
+      rightEl.classList.add('matched');
+      puzzleState.yarnMatched.add('L_' + leftIndex);
+      puzzleState.yarnMatched.add('R_' + rightIndex);
+      puzzleState.yarnCorrectMatches++;
+      drawYarnLine(leftIndex, rightIndex);
+      addScore(8);
+      showToast('✓ Correct match!', 'correct');
+
+      if (puzzleState.yarnCorrectMatches === puzzleState.puzzle.pairs.length) {
+        setTimeout(() => completePuzzle('🧶', 'All connections made!'), 600);
+      }
+    } else {
+      leftEl.classList.add('wrong-flash');
+      rightEl.classList.add('wrong-flash');
+      showToast('✗ Incorrect match. Try again!', 'wrong');
+      setTimeout(() => {
+        leftEl.classList.remove('wrong-flash', 'selected');
+        rightEl.classList.remove('wrong-flash', 'selected');
+      }, 800);
+    }
+
+    puzzleState.yarnSelected = null;
+  }
+}
+
+function drawYarnLine(leftIdx, rightIdx) {
+  const svg = document.getElementById('yarnSvg');
+  const container = document.getElementById('yarnContainer');
+  if (!svg || !container) return;
+
+  const leftEl = document.getElementById(`yarn-L-${leftIdx}`);
+  const rightEl = document.getElementById(`yarn-R-${rightIdx}`);
+  if (!leftEl || !rightEl) return;
+
+  const contRect = container.querySelector('[style*="position:relative"]').getBoundingClientRect();
+  const lRect = leftEl.getBoundingClientRect();
+  const rRect = rightEl.getBoundingClientRect();
+
+  const x1 = lRect.right - contRect.left;
+  const y1 = lRect.top + lRect.height/2 - contRect.top;
+  const x2 = rRect.left - contRect.left;
+  const y2 = rRect.top + rRect.height/2 - contRect.top;
+
+  const colors = ['#00ff88','#00cfff','#bf5fff','#ffe600','#ff9500'];
+  const color = colors[leftIdx % colors.length];
+
+  const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  const mx = (x1 + x2) / 2;
+  line.setAttribute('d', `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`);
+  line.setAttribute('stroke', color);
+  line.setAttribute('stroke-width', '2.5');
+  line.setAttribute('fill', 'none');
+  line.setAttribute('opacity', '0.8');
+  svg.appendChild(line);
+
+  // Fix SVG size
+  svg.setAttribute('viewBox', `0 0 ${contRect.width} ${contRect.height}`);
+}
+
+// =====================================================
+// PUZZLE COMPLETION
+// =====================================================
+function completePuzzle(code, msg) {
+  const { key, eqId, room } = puzzleState;
+  state.puzzlesCompleted[key] = true;
+  saveState();
+
+  // Mark equipment as completed
+  const el = document.querySelector(`[data-eq-id="${eqId}"]`);
+  if (el) { el.classList.remove('active'); el.classList.add('completed'); }
+
+  // Check if all equipment in room done
+  const allDone = room.equipment.every(eq =>
+    state.puzzlesCompleted[state.currentModule + '_' + room.id + '_' + eq.id]
+  );
+
+  if (allDone) {
+    state.roomsCompleted[state.currentModule + '_' + room.id] = true;
+    saveState();
+    showSuccess('🔓', 'ROOM UNLOCKED!', msg || 'Excellent work, scientist! You\'ve solved all puzzles in this room.', typeof code === 'string' && code.length <= 6 ? code : null);
+  } else {
+    showToast('✓ Puzzle solved! Continue to the next equipment.', 'correct');
+    document.getElementById('puzzleContentArea').innerHTML = `<div class="puzzle-idle"><span class="idle-icon">✅</span><p>Puzzle completed! Click the next equipment to continue.</p></div>`;
+  }
+}
+
+function advanceRoom() {
+  const mod = MODULES[state.currentModule];
+  const nextRoom = state.currentRoomIndex + 1;
+
+  if (nextRoom >= mod.rooms.length) {
+    // Module complete
+    state.moduleCompleted[state.currentModule] = true;
+    saveState();
+    addScore(100);
+    showModuleComplete(mod.icon, mod.name.toUpperCase() + ' COMPLETE!',
+      `🎉 You've escaped from ${mod.name}! Total score: ${state.score} points`);
+  } else {
+    state.currentRoomIndex = nextRoom;
+    state.currentEquipmentId = null;
+    renderRoom();
+  }
+}
+
+// =====================================================
+// CHECK ANSWER (dispatcher)
+// =====================================================
+function checkAnswer() {
+  const puzzle = puzzleState.puzzle;
+  if (!puzzle) return;
+  if (puzzle.type === 'multiple_choice') checkMCAnswers();
+  else if (puzzle.type === 'clock') checkClockAnswers();
+}
+
+function showHint() {
+  const puzzle = puzzleState.puzzle;
+  if (!puzzle) return;
+  let hintBox = document.getElementById('hintBox');
+  if (hintBox) {
+    hintBox.classList.toggle('show');
+  } else {
+    // Create one
+    const area = document.getElementById('puzzleContentArea');
+    const hb = document.createElement('div');
+    hb.className = 'hint-box show';
+    hb.id = 'hintBox';
+    hb.textContent = puzzle.hint;
+    area.appendChild(hb);
+  }
+}
+
+// =====================================================
+// INIT
+// =====================================================
+function createParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 25; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (Math.random() * 8 + 6) + 's';
+    p.style.animationDelay = (Math.random() * 8) + 's';
+    p.style.width = p.style.height = (Math.random() * 3 + 1) + 'px';
+    const colors = ['#00cfff','#00ff88','#bf5fff','#ffe600'];
+    p.style.background = colors[Math.floor(Math.random()*colors.length)];
+    container.appendChild(p);
+  }
+}
+
+loadState();
+createParticles();
+renderModuleCards();
+document.getElementById('scoreDisplay').textContent = state.score;
+document.getElementById('footerScore').textContent = state.score;
+</script>
+</body>
+</html>
